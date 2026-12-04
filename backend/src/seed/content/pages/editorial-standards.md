@@ -63,13 +63,15 @@ We describe research as original only when MartechMatics designed and conducted 
 
 ## AI-assisted production
 
-We may use AI tools to help with research organization, transcription, summaries, editing and production tasks. AI does not replace reporting or verification. Every factual claim in AI-assisted work is checked against a source by a person, and a named editor is accountable for everything we publish.
+We may use AI tools to help with research organization, transcription, summaries, editing and production tasks. AI does not replace reporting or verification.
+
+Some guides and explainers are researched, written and published automatically. They list their sources and pass an automated check, but no editor reads them before they go live. Each one says so on the page. We do not use this process for news, analysis, interviews, case studies, research or software comparisons. Other AI-assisted work is reviewed by an editor before publication. We correct errors in all of it under our [corrections policy](/corrections-policy).
 
 We do not present AI-generated text as independently reported journalism when no reporting took place. When AI tools materially shaped the published text of a piece, the page says so.
 
 ## Images and licensing
 
-We use images we have created, licensed, or have permission to use for the purpose. Every image carries alternative text and a credit where one is due. Screenshots of products are used for review and commentary.
+We use images we have created, licensed, or have permission to use for the purpose. Every image carries alternative text, and we keep a record of its source and license. Screenshots of products are used for review and commentary.
 
 ## Corrections
 

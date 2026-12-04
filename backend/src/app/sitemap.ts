@@ -63,6 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/topics',
     '/authors',
     '/newsletter',
+    '/privacy-choices',
     ...SECTION_KEYS.map((s) => `/${s}`),
   ]
   const hubs = categories

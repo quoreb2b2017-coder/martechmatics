@@ -99,6 +99,12 @@ export const SoftwareCategories: CollectionConfig = {
     { name: 'order', type: 'number', defaultValue: 100, admin: { position: 'sidebar' } },
     { name: 'description', type: 'textarea', required: true, maxLength: 280 },
     {
+      name: 'image',
+      label: 'Header photo',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
       name: 'evaluationCriteria',
       type: 'array',
       admin: {

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Breadcrumbs, EmptyState, PageHead, Pagination, pageNumber } from '@/components/Common'
 import { Story } from '@/components/Story'
 import { RESOURCE_FILTERS, formatsInFamily } from '@/lib/constants'
-import { findArticles, getGlossaryTerms } from '@/lib/queries'
+import { findArticles, getGlossaryTerms, getSiteSettings } from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 
 type Search = { page?: string; type?: string }
@@ -41,6 +41,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
     <>
       <PageHead
         title="Research and guides"
+        image={(await getSiteSettings()).pageImages?.resources}
         lede="Evergreen resources you can put to work: how-to guides, frameworks, playbooks, templates and explainers. Research reports show who conducted them and how."
 
         below={

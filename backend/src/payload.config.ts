@@ -18,10 +18,14 @@ import { GlossaryTerms } from './collections/Glossary'
 import { Media } from './collections/Media'
 import { Inquiries, NewsletterIssues, Pages, Subscribers } from './collections/Pages'
 import { Comparisons, Products, SoftwareCategories, Vendors } from './collections/Software'
+import { ConsentRecords, ContentQueue, SiteEvents } from './collections/Studio'
 import { Users } from './collections/Users'
 import { Homepage, SiteSettings } from './globals'
 import { cloudinaryAdapter } from './lib/cloudinary'
 import { searchBeforeSync, searchFields } from './lib/search'
+import { consentExport } from './server/consentExport'
+import { studioEndpoints } from './server/studio/endpoints'
+import { runAutopilot } from './server/studio/generate'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -103,7 +107,21 @@ export default buildConfig({
     // No Gravatar lookups: keeps editor email hashes off third-party servers.
     avatar: 'default',
     importMap: { baseDir: path.resolve(dirname) },
-    meta: { titleSuffix: ' | MartechMatics CMS' },
+    meta: { titleSuffix: ' | MartechMatics CMS', robots: 'noindex, nofollow' },
+    components: {
+      graphics: { Logo: '/admin/Brand#Logo', Icon: '/admin/Brand#Icon' },
+      Nav: '/admin/Nav#Nav',
+      actions: ['/admin/LogoutButton#LogoutButton'],
+      beforeLogin: ['/admin/Login#BeforeLogin'],
+      afterLogin: ['/admin/Login#AfterLogin'],
+      views: {
+        dashboard: { Component: '/admin/Dashboard#DashboardView' },
+        privacy: { Component: '/admin/Privacy#PrivacyView', path: '/privacy' },
+        analytics: { Component: '/admin/Analytics#AnalyticsView', path: '/analytics' },
+        studio: { Component: '/admin/Studio#StudioView', path: '/studio' },
+        approvals: { Component: '/admin/Approvals#ApprovalsView', path: '/approvals' },
+      },
+    },
     livePreview: {
       collections: ['articles', 'pages', 'glossary-terms', 'vendors', 'products', 'comparisons'],
       url: ({ data }) =>
@@ -130,8 +148,12 @@ export default buildConfig({
     Media,
     Subscribers,
     Inquiries,
+    ContentQueue,
+    SiteEvents,
+    ConsentRecords,
     Users,
   ],
+  endpoints: [...studioEndpoints, consentExport],
   globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -176,7 +198,23 @@ export default buildConfig({
       process.env.PAYLOAD_JOBS_AUTORUN === 'true'
         ? [{ cron: '* * * * *', queue: 'default', limit: 20 }]
         : undefined,
-    tasks: [],
+    tasks: [
+      {
+        slug: 'studio-autopilot',
+        retries: 0,
+        // Off unless STUDIO_AUTOPILOT=true, because every draft costs API credit.
+        // Default: Wednesday and Saturday at 10 pm, in the server time zone (TZ).
+        schedule:
+          process.env.STUDIO_AUTOPILOT === 'true'
+            ? [{ cron: process.env.STUDIO_CRON || '0 22 * * 3,6', queue: 'default' }]
+            : undefined,
+        outputSchema: [
+          { name: 'attempted', type: 'number' },
+          { name: 'done', type: 'number' },
+        ],
+        handler: async ({ req }) => ({ output: await runAutopilot(req.payload) }),
+      },
+    ],
   },
   graphQL: { disable: true },
   telemetry: false,

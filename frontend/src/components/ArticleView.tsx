@@ -1,7 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
-import type { Article, Author, Category, SiteSetting, SoftwareCategory, Tag } from '@/payload-types'
+import type {
+  Article,
+  Author,
+  Category,
+  Media,
+  SiteSetting,
+  SoftwareCategory,
+  Tag,
+} from '@/payload-types'
 import { FORMATS, SECTIONS, isSectionKey } from '@/lib/constants'
 import { formatDateTime, formatDay, isWithinDays, isoDate } from '@/lib/dates'
 import { getDisclosures } from '@/lib/disclosures'
@@ -25,6 +33,7 @@ import { StackGlyph } from './Icons'
 import { FormatTag, TopicLabel } from './Labels'
 import { NewsletterInline } from './Newsletter'
 import { RichText } from './RichText'
+import { ReadingAids } from './ReadingAids'
 import { Share } from './Share'
 import { Story } from './Story'
 
@@ -58,8 +67,8 @@ function AuthorAvatar({ author, size = 40 }: { author: Author; size?: number }) 
 }
 
 function Byline({ article, authors }: { article: Article; authors: Author[] }) {
-  const editor = populated(article.editor as Author | number)
-  const reviewer = populated(article.reviewer as Author | number)
+  const editor = populated(article.editor as Author | string)
+  const reviewer = populated(article.reviewer as Author | string)
   const isNews = FORMATS[article.format].family === 'news'
   const fmt = isNews ? formatDateTime : (v: string) => formatDay(v)
   return (
@@ -232,17 +241,31 @@ function FormatPanels({ article }: { article: Article }) {
   return null
 }
 
+function ArticlePhoto({ image, src }: { image: Media; src: string }) {
+  return (
+    <figure className="figure">
+      <Image
+        src={src}
+        alt={image.alt}
+        width={1800}
+        height={1125}
+        sizes="(min-width: 64rem) 720px, 100vw"
+      />
+    </figure>
+  )
+}
+
 export function ArticleView({ article, related, settings }: Props) {
   const def = FORMATS[article.format]
   const family = def.family
   const pillar = pillarOf(article)
-  const sub = populated(article.subcategory as Category | number)
+  const sub = populated(article.subcategory as Category | string)
   const authors = authorsOf(article)
   const image = mediaOf(article.featuredImage as never)
   const heroSrc = mediaUrl(image, 'hero')
   const heroDims = mediaDims(image, 'hero')
-  const tags = populatedMany(article.tags as Array<Tag | number>)
-  const softwareCats = populatedMany(article.softwareCategories as Array<SoftwareCategory | number>)
+  const tags = populatedMany(article.tags as Array<Tag | string>)
+  const softwareCats = populatedMany(article.softwareCategories as Array<SoftwareCategory | string>)
   const disclosures = getDisclosures({
     format: article.format,
     sponsorship: article.sponsorship,
@@ -251,6 +274,10 @@ export function ArticleView({ article, related, settings }: Props) {
     body: article.body as LexicalDoc,
   })
   const toc = extractToc(article.body as LexicalDoc)
+  const h2s = toc.filter((t) => t.level === 2)
+  const midHeading = h2s[Math.floor(h2s.length / 2)]
+  const inside = mediaOf(article.bodyImage as never)
+  const insideSrc = mediaUrl(inside, 'hero')
   const showToc =
     toc.length >= 3 && ['analysis', 'resource', 'research', 'software'].includes(family)
   const showTakeaways = !!article.keyTakeaways?.length && !['news', 'opinion'].includes(family)
@@ -274,70 +301,58 @@ export function ArticleView({ article, related, settings }: Props) {
   return (
     <article data-family={family} data-layer={layerOf(pillar)}>
       <JsonLd data={articleJsonLd(article, authors, image)} />
-      <div className="container">
-        <header className="article-head">
-          <Breadcrumbs items={crumbs} />
-          <div className="label-row">
-            <TopicLabel category={pillar} />
-            {sub ? (
-              <Link className="sub-label" href={sub.path || `/topics/${sub.slug}`}>
-                {sub.name}
-              </Link>
-            ) : null}
-            <FormatTag format={article.format} commercial={article.sponsorship?.status} />
-          </div>
-          {isPersonOpinion ? (
-            <div className="opinion-head">
-              <AuthorAvatar author={authors[0]} size={72} />
-              <p className="meta">
-                <span>
-                  {authors[0].name}
-                  {authors[0].jobTitle ? `, ${authors[0].jobTitle}` : ''}
-                </span>
-              </p>
+      <div className="article-top">
+        <header className={`container article-head${heroSrc ? ' article-head--photo' : ''}`}>
+          <div className="article-head__text">
+            <Breadcrumbs items={crumbs} />
+            <div className="label-row">
+              <TopicLabel category={pillar} />
+              {sub ? (
+                <Link className="sub-label" href={sub.path || `/topics/${sub.slug}`}>
+                  {sub.name}
+                </Link>
+              ) : null}
+              <FormatTag format={article.format} commercial={article.sponsorship?.status} />
             </div>
+            {isPersonOpinion ? (
+              <div className="opinion-head">
+                <AuthorAvatar author={authors[0]} size={72} />
+                <p className="meta">
+                  <span>
+                    {authors[0].name}
+                    {authors[0].jobTitle ? `, ${authors[0].jobTitle}` : ''}
+                  </span>
+                </p>
+              </div>
+            ) : null}
+            <h1>{article.title}</h1>
+            <p className="standfirst">{article.standfirst}</p>
+            <Byline article={article} authors={authors} />
+          </div>
+          {heroSrc && image ? (
+            <figure className="article-hero">
+              <Image
+                src={heroSrc}
+                alt={image.alt}
+                width={heroDims.width}
+                height={heroDims.height}
+                priority
+                sizes="(min-width: 64rem) 640px, 100vw"
+              />
+              {image.caption ? (
+                <figcaption>
+                  <span>{image.caption}</span>
+                </figcaption>
+              ) : null}
+            </figure>
           ) : null}
-          <h1>{article.title}</h1>
-          <p className="standfirst">{article.standfirst}</p>
-          <Byline article={article} authors={authors} />
         </header>
       </div>
-
-      {heroSrc && image ? (
-        <div className="container">
-          <figure className="article-hero">
-            <Image
-              src={heroSrc}
-              alt={image.alt}
-              width={heroDims.width}
-              height={heroDims.height}
-              priority
-              sizes="(min-width: 77.5rem) 1240px, 100vw"
-            />
-            {image.caption || image.credit ? (
-              <figcaption>
-                {image.caption ? <span>{image.caption}</span> : null}
-                {image.credit ? (
-                  <span>
-                    Image:{' '}
-                    {safeExternalUrl(image.creditUrl) ? (
-                      <a href={safeExternalUrl(image.creditUrl)} rel="noopener">
-                        {image.credit}
-                      </a>
-                    ) : (
-                      image.credit
-                    )}
-                  </span>
-                ) : null}
-              </figcaption>
-            ) : null}
-          </figure>
-        </div>
-      ) : null}
 
       <div className={`container article-layout${showToc ? ' article-layout--wide-aside' : ''}`}>
         {showToc ? (
           <nav className="toc toc--sticky" aria-labelledby="toc-heading">
+            <ReadingAids ids={toc.map((t) => t.id)} />
             <h2 id="toc-heading">In this {family === 'resource' ? 'guide' : 'article'}</h2>
             <ol>
               {toc.map((entry) => (
@@ -408,7 +423,14 @@ export function ArticleView({ article, related, settings }: Props) {
             </section>
           ) : null}
 
-          <RichText data={article.body as LexicalDoc} />
+          <RichText
+            data={article.body as LexicalDoc}
+            insert={
+              insideSrc && inside && midHeading
+                ? { before: midHeading.id, node: <ArticlePhoto image={inside} src={insideSrc} /> }
+                : undefined
+            }
+          />
 
           {article.format === 'research' && article.research?.methodologyDetails ? (
             <section
@@ -565,6 +587,21 @@ export function ArticleView({ article, related, settings }: Props) {
           <AdSlot slot="article-rail" size="rectangle" />
         </aside>
       </div>
+
+      {related.length > 4 ? (
+        <section className="band band--surface" aria-labelledby="read-next">
+          <div className="container">
+            <h2 id="read-next" className="read-next">
+              Read next
+            </h2>
+            <div className="grid grid--3">
+              {related.slice(4, 7).map((r) => (
+                <Story key={r.id} article={r} variant="card" showStandfirst={false} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
     </article>
   )
 }

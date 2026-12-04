@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       (article.section && isSectionKey(article.section)
         ? SECTIONS[article.section].label
         : undefined),
-    tags: populatedMany(article.tags as Array<Tag | number>).map((t) => t.name),
+    tags: populatedMany(article.tags as Array<Tag | string>).map((t) => t.name),
     noIndex: article.workflowStatus === 'archived',
   })
 }
@@ -68,6 +68,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {
   const article = await load(params)
   if (!article) notFound()
-  const [related, settings] = await Promise.all([getRelatedArticles(article), getSiteSettings()])
+  const [related, settings] = await Promise.all([getRelatedArticles(article, 7), getSiteSettings()])
   return <ArticleView article={article} related={related} settings={settings} />
 }

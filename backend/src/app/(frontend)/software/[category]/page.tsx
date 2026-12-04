@@ -51,7 +51,7 @@ export default async function SoftwareCategoryPage({ params }: { params: Promise
 
   return (
     <>
-      <PageHead title={`${category.name} software`} lede={category.description}>
+      <PageHead title={`${category.name} software`} lede={category.description} image={category.image}>
         <Breadcrumbs
           items={[
             { name: 'Software comparisons', path: '/software' },

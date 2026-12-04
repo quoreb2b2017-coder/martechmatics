@@ -13,6 +13,8 @@ This policy explains how the publisher of MartechMatics ("we", "us") handles per
 - **Newsletter subscriptions:** your email address, the newsletters you chose, the wording you agreed to when you signed up, the date and time, and the page you signed up on.
 - **Messages you send us:** your name, email address, organization if you give it, and the content of your message.
 - **Usage information:** if you agree to analytics cookies, information about how you use the site, such as pages visited and the type of device and browser. See our [cookie policy](/cookie-policy).
+- **Cookie choices:** a record of what you allowed or refused, with a random reference. See our [cookie policy](/cookie-policy).
+- **Privacy requests:** your name, email address and what you asked for.
 - **Technical information:** our hosting provider processes IP addresses and request details to deliver the site and protect it from abuse.
 
 ## How we use it
@@ -30,11 +32,11 @@ We use service providers to host the site, send email and, with your consent, me
 
 ## How long we keep it
 
-We keep subscription records for as long as you are subscribed and for a limited period afterward, so we can honor your choices and show what you agreed to. We keep messages for as long as we need them to deal with your request and any follow-up.
+We keep subscription records for as long as you are subscribed and for a limited period afterward, so we can honor your choices and show what you agreed to. We delete page views after 13 months and cookie choice records after two years. We keep messages for as long as we need them to deal with your request and any follow-up.
 
 ## Your choices and rights
 
-You can unsubscribe from any newsletter using the link in every issue. Depending on where you live, you may have rights to access, correct, delete or restrict the use of your personal information, and to object to certain uses. To make a request, use our [contact form](/contact). We will respond within the time the law requires.
+You can unsubscribe from any newsletter using the link in every issue. Depending on where you live, you may have rights to access, correct, delete or restrict the use of your personal information, and to object to certain uses. You may also ask for a portable copy, withdraw consent, opt out of the sale or sharing of your data, and complain to your data protection authority. To make a request, use [your privacy choices](/privacy-choices). We may ask you to confirm that the email address is yours. We will respond within the time the law requires and will not treat you differently for asking.
 
 ## International transfers
 

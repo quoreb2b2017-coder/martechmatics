@@ -41,7 +41,7 @@ export default async function VendorPage({ params }: { params: Promise<Params> }
   const logo = mediaOf(vendor.logo as never)
   const logoSrc = mediaUrl(logo, 'thumb')
   const website = safeExternalUrl(vendor.website)
-  const reviewer = populated(vendor.reviewedBy as Author | number)
+  const reviewer = populated(vendor.reviewedBy as Author | string)
 
   return (
     <article>

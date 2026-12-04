@@ -67,12 +67,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/admin/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
       // The CMS admin manages its own scripts and styles; apply CSP to the public site only.
       { source: '/((?!admin|api).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
     ]
   },
   async redirects() {
     return [
+      { source: '/do-not-sell', destination: '/privacy-choices', permanent: true },
+      { source: '/do-not-sell-my-info', destination: '/privacy-choices', permanent: true },
       { source: '/rss', destination: '/feed.xml', permanent: true },
       { source: '/feed', destination: '/feed.xml', permanent: true },
       { source: '/team', destination: '/authors', permanent: true },

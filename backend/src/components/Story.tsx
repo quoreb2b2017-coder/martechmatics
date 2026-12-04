@@ -8,7 +8,7 @@ import { isNewsFormat } from '@/lib/queries'
 
 import { FormatTag, PublishedDate, TopicLabel } from './Labels'
 
-type Variant = 'lead' | 'card' | 'row' | 'compact'
+type Variant = 'cover' | 'lead' | 'card' | 'row' | 'compact'
 
 type Props = {
   article: Article
@@ -34,15 +34,16 @@ export function Story({
   const pillar = pillarOf(article)
   const authors = authorsOf(article)
   const image = mediaOf(article.featuredImage as never)
-  const size = variant === 'lead' ? 'hero' : variant === 'row' ? 'thumb' : 'card'
-  const src = showImage && variant !== 'compact' ? mediaUrl(image, size) : null
+  const size =
+    variant === 'lead' || variant === 'cover' ? 'hero' : variant === 'compact' ? 'thumb' : 'card'
+  const src = showImage ? mediaUrl(image, size) : null
   const dims = mediaDims(image, size)
   const Heading = heading
   const standfirst = showStandfirst ?? (variant === 'lead' || variant === 'card')
   const href = article.path || '#'
 
   return (
-    <article className={`story story--${variant}`}>
+    <article className={`story story--${variant}${src ? ' story--has-media' : ''}`}>
       {src ? (
         <Link className="story__media" href={href} tabIndex={-1} aria-hidden>
           <Image
@@ -52,36 +53,40 @@ export function Story({
             height={dims.height}
             priority={priority}
             sizes={
-              variant === 'lead'
+              variant === 'lead' || variant === 'cover'
                 ? '(min-width: 64rem) 760px, 100vw'
-                : variant === 'row'
-                  ? '160px'
-                  : '(min-width: 64rem) 400px, 100vw'
+                : variant === 'compact'
+                  ? '88px'
+                  : variant === 'row'
+                    ? '280px'
+                    : '(min-width: 64rem) 400px, 100vw'
             }
           />
         </Link>
       ) : null}
-      <div className="label-row">
-        <TopicLabel category={pillar} />
-        <FormatTag format={article.format} commercial={article.sponsorship?.status} />
-      </div>
-      <Heading className="story__title">
-        <Link href={href}>{article.title}</Link>
-      </Heading>
-      {standfirst && article.standfirst ? (
-        <p className="story__standfirst">{article.standfirst}</p>
-      ) : null}
-      <p className="meta">
-        {authors.length ? <span>{authors.map((a) => a.name).join(' and ')}</span> : null}
-        <PublishedDate
-          publishedAt={article.publishedAt}
-          updatedAt={article.lastSubstantiveUpdateAt}
-          withTime={isNewsFormat(article.format) && variant !== 'card'}
-        />
-        {variant === 'lead' && article.readingTime && !isNewsFormat(article.format) ? (
-          <span>{article.readingTime} min read</span>
+      <div className="story__body">
+        <div className="label-row">
+          <TopicLabel category={pillar} />
+          <FormatTag format={article.format} commercial={article.sponsorship?.status} />
+        </div>
+        <Heading className="story__title">
+          <Link href={href}>{article.title}</Link>
+        </Heading>
+        {standfirst && article.standfirst ? (
+          <p className="story__standfirst">{article.standfirst}</p>
         ) : null}
-      </p>
+        <p className="meta">
+          {authors.length ? <span>{authors.map((a) => a.name).join(' and ')}</span> : null}
+          <PublishedDate
+            publishedAt={article.publishedAt}
+            updatedAt={article.lastSubstantiveUpdateAt}
+            withTime={isNewsFormat(article.format) && variant !== 'card'}
+          />
+          {variant === 'lead' && article.readingTime && !isNewsFormat(article.format) ? (
+            <span>{article.readingTime} min read</span>
+          ) : null}
+        </p>
+      </div>
     </article>
   )
 }

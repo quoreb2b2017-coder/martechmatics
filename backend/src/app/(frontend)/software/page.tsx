@@ -7,6 +7,7 @@ import {
   findArticles,
   getComparisons,
   getProducts,
+  getSiteSettings,
   getSoftwareCategories,
   getVendors,
 } from '@/lib/queries'
@@ -32,8 +33,8 @@ export default async function SoftwarePage() {
   ])
 
   const idOf = (v: unknown) =>
-    v && typeof v === 'object' ? (v as { id: number }).id : (v as number)
-  const coverage = (catId: number) => ({
+    v && typeof v === 'object' ? (v as { id: string }).id : (v as string)
+  const coverage = (catId: string) => ({
     comparisons: comparisons.filter((c) => idOf(c.category) === catId).length,
     products: products.filter((p) => (p.categories ?? []).some((c) => idOf(c) === catId)).length,
     guides: guides.docs.filter((g) => (g.softwareCategories ?? []).some((c) => idOf(c) === catId))
@@ -47,6 +48,7 @@ export default async function SoftwarePage() {
     <>
       <PageHead
         title="Software comparisons"
+        image={(await getSiteSettings()).pageImages?.software}
         lede="Comparisons, buying guides and vendor profiles to help you evaluate marketing technology. Vendors cannot pay for placement or a better assessment."
 
         below={

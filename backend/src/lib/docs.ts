@@ -21,14 +21,14 @@ export function layerOf(category: Category | null | undefined): LayerKey {
 }
 
 export function pillarOf(article: Article): Category | null {
-  return populated(article.primaryCategory as Category | number)
+  return populated(article.primaryCategory as Category | string)
 }
 
-export function authorsOf(article: { authors?: Array<Author | number> | null }): Author[] {
-  return populatedMany(article.authors as Array<Author | number>)
+export function authorsOf(article: { authors?: Array<Author | string> | null }): Author[] {
+  return populatedMany(article.authors as Array<Author | string>)
 }
 
-export function mediaOf(value: Media | number | null | undefined): Media | null {
+export function mediaOf(value: Media | string | null | undefined): Media | null {
   return populated(value)
 }
 

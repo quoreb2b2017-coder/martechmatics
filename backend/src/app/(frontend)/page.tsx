@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { AdSlot } from '@/components/AdSlot'
@@ -10,7 +11,15 @@ import { Story } from '@/components/Story'
 import type { Article, Comparison, GlossaryTerm, Product, Vendor } from '@/payload-types'
 import { SITE } from '@/lib/constants'
 import { formatDay } from '@/lib/dates'
-import { findArticles, getComparisons, getHomepage, getSiteSettings } from '@/lib/queries'
+import { mediaOf, mediaUrl } from '@/lib/docs'
+import {
+  findArticles,
+  getCategories,
+  getCategoryCounts,
+  getComparisons,
+  getHomepage,
+  getSiteSettings,
+} from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 
 export const revalidate = 600
@@ -34,7 +43,7 @@ const isArticle = (v: unknown): v is Article =>
 function fill(
   curated: Article[],
   fallback: Article[],
-  used: Set<number>,
+  used: Set<string>,
   count: number,
 ): Article[] {
   const out: Article[] = []
@@ -54,16 +63,27 @@ type SoftwareItem =
   | { kind: 'product'; doc: Product }
 
 export default async function HomePage() {
-  const [home, settings, latest, analysisPool, resourcePool, softwarePool, comparisons] =
-    await Promise.all([
-      getHomepage(),
-      getSiteSettings(),
-      findArticles({ limit: 16 }),
-      findArticles({ families: ['analysis', 'opinion'], limit: 12 }),
-      findArticles({ families: ['resource', 'research'], limit: 12 }),
-      findArticles({ families: ['software'], limit: 8 }),
-      getComparisons(undefined, 4),
-    ])
+  const [
+    home,
+    settings,
+    latest,
+    analysisPool,
+    resourcePool,
+    softwarePool,
+    comparisons,
+    categories,
+    counts,
+  ] = await Promise.all([
+    getHomepage(),
+    getSiteSettings(),
+    findArticles({ limit: 16 }),
+    findArticles({ families: ['analysis', 'opinion'], limit: 12 }),
+    findArticles({ families: ['resource', 'research'], limit: 12 }),
+    findArticles({ families: ['software'], limit: 8 }),
+    getComparisons(undefined, 4),
+    getCategories(),
+    getCategoryCounts(),
+  ])
 
   if (latest.totalDocs === 0) {
     return (
@@ -80,7 +100,11 @@ export default async function HomePage() {
     )
   }
 
-  const used = new Set<number>()
+  const hubs = categories.filter(
+    (c) => !c.parent && (counts.get(c.id) ?? 0) > 0 && mediaUrl(mediaOf(c.image), 'card'),
+  )
+
+  const used = new Set<string>()
   const leadCurated = (home.leadStories ?? []).filter(isArticle)
   const [hero, ...secondary] = fill(leadCurated, latest.docs, used, 3)
 
@@ -131,34 +155,61 @@ export default async function HomePage() {
         {SITE.name}: {settings.tagline || SITE.tagline}
       </h1>
 
-      <div className="container front">
-        <section aria-labelledby="lead-heading">
-          <h2 id="lead-heading" className="visually-hidden">
-            Top stories
-          </h2>
-          {hero ? <Story article={hero} variant="lead" heading="h3" priority /> : null}
-          {secondary.length ? (
-            <div className="front__secondary">
-              {secondary.map((a) => (
-                <Story key={a.id} article={a} variant="card" heading="h3" />
+      <section className="container mosaic" aria-labelledby="lead-heading">
+        <h2 id="lead-heading" className="visually-hidden">
+          Top stories
+        </h2>
+        {hero ? (
+          <Story article={hero} variant="cover" heading="h3" showStandfirst priority />
+        ) : null}
+        {secondary.map((a) => (
+          <Story key={a.id} article={a} variant="cover" heading="h3" priority />
+        ))}
+      </section>
+
+      {rail.length ? (
+        <section className="container latest" aria-labelledby="latest-heading">
+          <SectionHead
+            id="latest-heading"
+            title={railIsNews ? 'Latest news' : 'Latest'}
+            link={{ href: railIsNews ? '/news' : '/resources', label: 'View all' }}
+          />
+          <div className="latest__grid">
+            {rail.map((a) => (
+              <Story key={a.id} article={a} variant="compact" />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {hubs.length ? (
+        <section className="band band--ink" aria-labelledby="verticals-heading">
+          <div className="container">
+            <SectionHead
+              id="verticals-heading"
+              title="Browse by topic"
+              description="Every area of B2B marketing technology we cover, each with its own guides and analysis."
+              link={{ href: '/topics', label: 'All topics' }}
+            />
+            <div className="tiles">
+              {hubs.map((c) => (
+                <Link key={c.id} className="tile" href={c.path || `/topics/${c.slug}`}>
+                  <Image
+                    src={mediaUrl(mediaOf(c.image), 'card')!}
+                    alt=""
+                    fill
+                    sizes="(min-width: 64rem) 300px, 50vw"
+                  />
+                  <strong>{c.name}</strong>
+                  <span>
+                    {counts.get(c.id)} {counts.get(c.id) === 1 ? 'article' : 'articles'}
+                  </span>
+                </Link>
               ))}
             </div>
-          ) : null}
+          </div>
         </section>
-        {rail.length ? (
-          <section className="front__rail" aria-labelledby="latest-heading">
-            <div className="section-head" style={{ marginBottom: '0.5rem' }}>
-              <h2 id="latest-heading">{railIsNews ? 'Latest news' : 'Latest'}</h2>
-              <Link className="section-head__link" href="/news">
-                All news
-              </Link>
-            </div>
-            {rail.map((a) => (
-              <Story key={a.id} article={a} variant="compact" showImage={false} />
-            ))}
-          </section>
-        ) : null}
-      </div>
+      ) : null}
 
       {picks.length ? (
         <section className="container band" aria-labelledby="picks-heading">
@@ -168,8 +219,8 @@ export default async function HomePage() {
             description="Analysis, guides and commentary our editors think are worth your time this week."
           />
           <div className="picks">
-            {picks.map((a, i) => (
-              <Story key={a.id} article={a} variant="card" showImage={i === 0} />
+            {picks.map((a) => (
+              <Story key={a.id} article={a} variant="card" />
             ))}
           </div>
         </section>
@@ -179,7 +230,7 @@ export default async function HomePage() {
         <AdSlot slot="home-leaderboard" />
       </div>
 
-      <section className="band band--surface" aria-labelledby="explore-heading">
+      <section className="band" aria-labelledby="explore-heading">
         <div className="container">
           <SectionHead
             id="explore-heading"
@@ -192,7 +243,7 @@ export default async function HomePage() {
       </section>
 
       {analysis.length ? (
-        <section className="band band--ink" aria-labelledby="analysis-heading">
+        <section className="band band--surface" aria-labelledby="analysis-heading">
           <div className="container">
             <SectionHead
               id="analysis-heading"
@@ -201,7 +252,7 @@ export default async function HomePage() {
             />
             <div className={`grid ${analysis.length > 2 ? 'grid--4' : 'grid--2'}`}>
               {analysis.map((a) => (
-                <Story key={a.id} article={a} variant="card" showImage={false} />
+                <Story key={a.id} article={a} variant="card" />
               ))}
             </div>
           </div>
@@ -225,12 +276,7 @@ export default async function HomePage() {
           <div className="grid grid--4">
             {software.map((item) =>
               item.kind === 'article' ? (
-                <Story
-                  key={`a-${item.doc.id}`}
-                  article={item.doc}
-                  variant="card"
-                  showImage={false}
-                />
+                <Story key={`a-${item.doc.id}`} article={item.doc} variant="card" />
               ) : (
                 <article key={`${item.kind}-${item.doc.id}`} className="story story--card">
                   <div className="label-row">

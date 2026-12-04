@@ -7,7 +7,10 @@ export default function robots(): MetadataRoute.Robots {
     ? process.env.VERCEL_ENV === 'production'
     : process.env.NODE_ENV === 'production'
   // Staging and preview deployments are never indexed.
-  if (!production || !SITE.url.includes('martechmatics.com')) {
+  // The API host keeps the admin; the public site has its own host (FRONTEND_URL).
+  const apiHost =
+    !!process.env.FRONTEND_URL && new URL(process.env.FRONTEND_URL).host !== new URL(SITE.url).host
+  if (!production || apiHost || !SITE.url.includes('martechmatics.com')) {
     return { rules: [{ userAgent: '*', disallow: '/' }] }
   }
   return {

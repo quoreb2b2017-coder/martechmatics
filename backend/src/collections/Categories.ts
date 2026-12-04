@@ -100,6 +100,12 @@ export const Categories: CollectionConfig = {
       },
     },
     {
+      name: 'image',
+      label: 'Page header photo',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
       name: 'readerQuestions',
       label: 'Questions this hub answers',
       type: 'array',

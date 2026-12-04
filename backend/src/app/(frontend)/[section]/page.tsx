@@ -113,6 +113,7 @@ async function SectionPage({
     <>
       <PageHead
         title={isNews ? 'News' : SECTIONS[section].label}
+        image={isNews ? settings.pageImages?.news : pillars.find((p) => p.image)?.image}
         lede={SECTIONS[section].description}
         below={
           <>
@@ -210,7 +211,7 @@ async function SectionPage({
             </div>
           ) : null}
           <div className="aside-box">
-            <h2>About our news coverage</h2>
+            <h2>About our coverage</h2>
             <p className="meta">
               <span>
                 News stories are reported from primary sources and checked by an editor before
@@ -250,7 +251,7 @@ export default async function SectionOrPage({
 
   return (
     <>
-      <PageHead title={doc.title} lede={doc.summary}>
+      <PageHead title={doc.title} lede={doc.summary} image={doc.image}>
         <Breadcrumbs items={[{ name: doc.title, path: doc.path || `/${doc.slug}` }]} />
       </PageHead>
       <div className="container listing listing--with-aside">

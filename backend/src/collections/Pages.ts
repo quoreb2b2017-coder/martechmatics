@@ -38,6 +38,12 @@ export const Pages: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'summary', type: 'textarea', maxLength: 300 },
+    {
+      name: 'image',
+      label: 'Header photo',
+      type: 'upload',
+      relationTo: 'media',
+    },
     { name: 'body', type: 'richText', editor: editorialEditor },
     seoGroup,
     slugField('title', { reserved: true }),
@@ -207,7 +213,7 @@ export const Inquiries: CollectionConfig = {
     group: 'Audience',
     defaultColumns: ['subject', 'kind', 'status', 'createdAt'],
     description:
-      'Newsroom tips, correction and removal requests, and advertising enquiries from the site forms.',
+      'Newsroom tips, corrections, removals, privacy requests and advertising enquiries from the site forms.',
   },
   access: {
     read: isEditorOrAdmin,
@@ -227,6 +233,11 @@ export const Inquiries: CollectionConfig = {
         { label: 'Advertising or partnership', value: 'advertising' },
         { label: 'Contributor pitch', value: 'pitch' },
         { label: 'General', value: 'general' },
+        { label: 'Privacy: access or copy', value: 'privacy-access' },
+        { label: 'Privacy: delete', value: 'privacy-delete' },
+        { label: 'Privacy: correct', value: 'privacy-correct' },
+        { label: 'Privacy: do not sell or share', value: 'privacy-optout' },
+        { label: 'Privacy: object or restrict', value: 'privacy-object' },
       ],
     },
     { name: 'subject', type: 'text', required: true },

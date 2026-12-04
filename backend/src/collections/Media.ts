@@ -1,7 +1,10 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field, FieldAccess } from 'payload'
 
 import { anyone, isEditorOrAdmin, isStaff } from '@/access'
 import { sourceUrlField } from '@/fields/common'
+
+/** Credits and license records stay out of the public API. */
+const staffOnly: FieldAccess = ({ req }) => !!req.user
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -46,9 +49,12 @@ export const Media: CollectionConfig = {
         {
           name: 'credit',
           type: 'text',
-          admin: { description: 'Shown under the image, e.g. photographer or "MartechMatics".' },
+          access: { read: staffOnly },
+          admin: {
+            description: 'Photographer or owner. Kept for our records, never shown on the site.',
+          },
         },
-        sourceUrlField('creditUrl', 'Credit link'),
+        { ...sourceUrlField('creditUrl', 'Credit link'), access: { read: staffOnly } } as Field,
       ],
     },
     {
@@ -63,11 +69,13 @@ export const Media: CollectionConfig = {
         { label: 'Screenshot for review or commentary', value: 'screenshot' },
         { label: 'Creative Commons', value: 'creative-commons' },
         { label: 'Public domain', value: 'public-domain' },
+        { label: 'AI-generated illustration', value: 'ai-generated' },
       ],
     },
     {
       name: 'licenseNotes',
       type: 'textarea',
+      access: { read: staffOnly },
       admin: {
         description: 'License ID, terms, expiry, or the Creative Commons version. Internal only.',
       },

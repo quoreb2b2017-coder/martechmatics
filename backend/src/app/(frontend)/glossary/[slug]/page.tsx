@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Breadcrumbs, JsonLd } from '@/components/Common'
+import { Breadcrumbs, JsonLd, PageHead } from '@/components/Common'
 import { TopicLabel } from '@/components/Labels'
 import { RichText } from '@/components/RichText'
 import { Story } from '@/components/Story'
@@ -41,39 +41,38 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function GlossaryTermPage({ params }: { params: Promise<Params> }) {
   const term = await getGlossaryTermBySlug((await params).slug)
   if (!term) notFound()
-  const category = populated(term.category as Category | number)
-  const relatedTerms = populatedMany(term.relatedTerms as Array<GlossaryTerm | number>)
-  const relatedArticles = populatedMany(term.relatedArticles as Array<Article | number>)
+  const category = populated(term.category as Category | string)
+  const relatedTerms = populatedMany(term.relatedTerms as Array<GlossaryTerm | string>)
+  const relatedArticles = populatedMany(term.relatedArticles as Array<Article | string>)
 
   return (
     <article>
       <JsonLd data={definedTermJsonLd(term)} />
-      <div className="container">
-        <header className="article-head">
-          <Breadcrumbs
-            items={[
-              { name: 'Glossary', path: '/glossary' },
-              { name: term.term, path: term.path || `/glossary/${term.slug}` },
-            ]}
-          />
-          <div className="label-row">
-            <span className="format-tag">Glossary</span>
-            <TopicLabel category={category} />
-          </div>
-          <h1>
-            {term.term}
-            {term.abbreviation ? ` (${term.abbreviation})` : ''}
-          </h1>
-          <p className="standfirst">{term.shortDefinition}</p>
+      <PageHead
+        title={`${term.term}${term.abbreviation ? ` (${term.abbreviation})` : ''}`}
+        lede={term.shortDefinition}
+        image={term.image}
+        below={
           <p className="meta">
             {term.lastReviewedAt ? (
               <span>Last reviewed {formatDay(term.lastReviewedAt)}</span>
             ) : null}
             <span>By MartechMatics Editorial</span>
           </p>
-        </header>
-      </div>
-      <div className="container article-layout">
+        }
+      >
+        <Breadcrumbs
+          items={[
+            { name: 'Glossary', path: '/glossary' },
+            { name: term.term, path: term.path || `/glossary/${term.slug}` },
+          ]}
+        />
+        <div className="label-row">
+          <span className="format-tag">Glossary</span>
+          <TopicLabel category={category} />
+        </div>
+      </PageHead>
+      <div className="container listing listing--with-aside">
         <div>
           <RichText data={term.body as LexicalDoc} />
           {relatedArticles.length ? (

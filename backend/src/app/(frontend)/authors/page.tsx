@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { Breadcrumbs, EmptyState, PageHead } from '@/components/Common'
 import type { Author } from '@/payload-types'
-import { getAuthors } from '@/lib/queries'
+import { getAuthors, getSiteSettings } from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 
 export const revalidate = 600
@@ -42,6 +42,7 @@ export default async function AuthorsPage() {
     <>
       <PageHead
         title="Authors and editorial team"
+        image={(await getSiteSettings()).pageImages?.authors}
         lede="Who writes and edits MartechMatics. Pieces produced by an editorial desk are credited to that desk rather than to an individual."
       >
         <Breadcrumbs items={[{ name: 'Authors', path: '/authors' }]} />

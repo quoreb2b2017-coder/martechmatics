@@ -11,6 +11,7 @@ import { JsonLd } from '@/components/Common'
 import { Analytics, ConsentBanner } from '@/components/Consent'
 import { Footer } from '@/components/Footer'
 import { Header } from '@/components/Header'
+import { PageViews } from '@/components/PageViews'
 import { RouteProgress } from '@/components/RouteProgress'
 import { SITE } from '@/lib/constants'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/jsonld'
@@ -69,6 +70,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         </main>
         <Footer settings={settings} />
         <ConsentBanner adsEnabled={!!settings.adsEnabled} />
+        <PageViews />
         <Analytics provider={settings.analytics?.provider} siteId={settings.analytics?.siteId} />
         <JsonLd
           data={[

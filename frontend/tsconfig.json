@@ -29,7 +29,8 @@
         "../backend/node_modules/payload/dist/index.d.ts"
       ]
     },
-    "target": "ES2022"
+    "target": "ES2022",
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",

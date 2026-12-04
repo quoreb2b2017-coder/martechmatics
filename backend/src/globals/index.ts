@@ -104,6 +104,21 @@ export const SiteSettings: GlobalConfig = {
             },
             { name: 'defaultSocialImage', type: 'upload', relationTo: 'media' },
             {
+              name: 'pageImages',
+              label: 'Page header photos',
+              type: 'group',
+              fields: [
+                { name: 'news', type: 'upload', relationTo: 'media' },
+                { name: 'resources', type: 'upload', relationTo: 'media' },
+                { name: 'software', type: 'upload', relationTo: 'media' },
+                { name: 'topics', type: 'upload', relationTo: 'media' },
+                { name: 'glossary', type: 'upload', relationTo: 'media' },
+                { name: 'newsletter', type: 'upload', relationTo: 'media' },
+                { name: 'authors', type: 'upload', relationTo: 'media' },
+                { name: 'search', type: 'upload', relationTo: 'media' },
+              ],
+            },
+            {
               name: 'social',
               label: 'Social profiles',
               type: 'array',

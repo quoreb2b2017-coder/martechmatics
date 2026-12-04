@@ -36,9 +36,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function ProductPage({ params }: { params: Promise<Params> }) {
   const product = await findOneBySlug<Product>('products', (await params).slug)
   if (!product) notFound()
-  const vendor = populated(product.vendor as Vendor | number)
-  const categories = populatedMany(product.categories as Array<SoftwareCategory | number>)
-  const reviewer = populated(product.reviewedBy as Author | number)
+  const vendor = populated(product.vendor as Vendor | string)
+  const categories = populatedMany(product.categories as Array<SoftwareCategory | string>)
+  const reviewer = populated(product.reviewedBy as Author | string)
   const affiliate = safeExternalUrl(product.affiliateUrl)
   const official = safeExternalUrl(product.productUrl)
   const pricingSource = safeExternalUrl(product.pricingSourceUrl)

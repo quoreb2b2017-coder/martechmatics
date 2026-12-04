@@ -15,7 +15,7 @@ export async function StackMap() {
   const [categories, counts] = await Promise.all([getCategories(), getCategoryCounts()])
   const has = (c: Category) => (counts.get(c.id) ?? 0) > 0
   const pillars = categories.filter((c) => !c.parent && has(c))
-  const childrenOf = (id: number) =>
+  const childrenOf = (id: string) =>
     categories.filter(
       (c) => (typeof c.parent === 'object' ? c.parent?.id : c.parent) === id && has(c),
     )

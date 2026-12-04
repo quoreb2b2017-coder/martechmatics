@@ -81,6 +81,9 @@ export interface Config {
     media: Media;
     subscribers: Subscriber;
     inquiries: Inquiry;
+    'content-queue': ContentQueue;
+    'site-events': SiteEvent;
+    'consent-records': ConsentRecord;
     users: User;
     search: Search;
     'payload-kv': PayloadKv;
@@ -105,6 +108,9 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
+    'content-queue': ContentQueueSelect<false> | ContentQueueSelect<true>;
+    'site-events': SiteEventsSelect<false> | SiteEventsSelect<true>;
+    'consent-records': ConsentRecordsSelect<false> | ConsentRecordsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -114,16 +120,18 @@ export interface Config {
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: number;
+    defaultIDType: string;
   };
   fallbackLocale: null;
   globals: {
     homepage: Homepage;
     'site-settings': SiteSetting;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     homepage: HomepageSelect<false> | HomepageSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -132,6 +140,7 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      'studio-autopilot': TaskStudioAutopilot;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -166,7 +175,7 @@ export interface UserAuthOperations {
  * via the `definition` "articles".
  */
 export interface Article {
-  id: number;
+  id: string;
   /**
    * Descriptive and specific. Say what happened or what the piece explains.
    */
@@ -178,7 +187,11 @@ export interface Article {
   /**
    * Alternative text, credit and license come from the media record.
    */
-  featuredImage?: (number | null) | Media;
+  featuredImage?: (string | null) | Media;
+  /**
+   * Shown partway through the text, before the middle heading.
+   */
+  bodyImage?: (string | null) | Media;
   body: {
     root: {
       type: string;
@@ -278,29 +291,29 @@ export interface Article {
     limitations?: string | null;
     dataAvailability?: string | null;
   };
-  primaryCategory: number | Category;
-  subcategory?: (number | null) | Category;
-  tags?: (number | Tag)[] | null;
+  primaryCategory: string | Category;
+  subcategory?: (string | null) | Category;
+  tags?: (string | Tag)[] | null;
   /**
    * Connects buying guides and software coverage to the software section.
    */
-  softwareCategories?: (number | SoftwareCategory)[] | null;
+  softwareCategories?: (string | SoftwareCategory)[] | null;
   /**
    * Real people or an editorial desk. Never invent a byline.
    */
-  authors: (number | Author)[];
+  authors: (string | Author)[];
   /**
    * The editor who edited the piece. Shown as "Edited by".
    */
-  editor?: (number | null) | Author;
+  editor?: (string | null) | Author;
   /**
    * Subject-matter reviewer or fact-checker. Shown as "Reviewed by".
    */
-  reviewer?: (number | null) | Author;
+  reviewer?: (string | null) | Author;
   /**
    * Leave blank to pick related pieces automatically from the same topic.
    */
-  related?: (number | Article)[] | null;
+  related?: (string | Article)[] | null;
   /**
    * Primary sources first: announcements, filings, documentation, direct interviews. News stories need at least one.
    */
@@ -388,7 +401,7 @@ export interface Article {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -434,7 +447,7 @@ export interface Article {
    * Visible to staff only. Fact-check notes, source contacts, legal flags.
    */
   internalNotes?: string | null;
-  createdBy?: (number | null) | User;
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -446,18 +459,18 @@ export interface Article {
  * via the `definition` "media".
  */
 export interface Media {
-  id: number;
+  id: string;
   /**
    * Describe what the image shows for readers who cannot see it. Leave out "image of".
    */
   alt: string;
   caption?: string | null;
   /**
-   * Shown under the image, e.g. photographer or "MartechMatics".
+   * Photographer or owner. Kept for our records, never shown on the site.
    */
   credit?: string | null;
   creditUrl?: string | null;
-  license: 'owned' | 'licensed' | 'press' | 'screenshot' | 'creative-commons' | 'public-domain';
+  license: 'owned' | 'licensed' | 'press' | 'screenshot' | 'creative-commons' | 'public-domain' | 'ai-generated';
   /**
    * License ID, terms, expiry, or the Creative Commons version. Internal only.
    */
@@ -513,7 +526,7 @@ export interface Media {
  * via the `definition` "categories".
  */
 export interface Category {
-  id: number;
+  id: string;
   name: string;
   /**
    * Optional compact label for tight spaces.
@@ -530,7 +543,7 @@ export interface Category {
   /**
    * Leave empty for a pillar.
    */
-  parent?: (number | null) | Category;
+  parent?: (string | null) | Category;
   /**
    * Decides the URL of articles in this pillar. Subcategories inherit it.
    */
@@ -544,6 +557,7 @@ export interface Category {
    * One or two sentences explaining what this topic covers, written for readers.
    */
   description: string;
+  image?: (string | null) | Media;
   /**
    * Shown on the hub page to orient new readers.
    */
@@ -553,7 +567,7 @@ export interface Category {
         id?: string | null;
       }[]
     | null;
-  softwareCategories?: (number | SoftwareCategory)[] | null;
+  softwareCategories?: (string | SoftwareCategory)[] | null;
   /**
    * Optional overrides. When blank, the headline, standfirst and featured image are used.
    */
@@ -573,7 +587,7 @@ export interface Category {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   updatedAt: string;
@@ -584,7 +598,7 @@ export interface Category {
  * via the `definition` "software-categories".
  */
 export interface SoftwareCategory {
-  id: number;
+  id: string;
   name: string;
   /**
    * URL segment. Leave blank to generate it from the title. Changing it after publication breaks existing links.
@@ -596,6 +610,7 @@ export interface SoftwareCategory {
   path?: string | null;
   order?: number | null;
   description: string;
+  image?: (string | null) | Media;
   /**
    * What buyers should weigh in this category. Reused by comparisons and buying guides.
    */
@@ -606,7 +621,7 @@ export interface SoftwareCategory {
         id?: string | null;
       }[]
     | null;
-  editorialCategory?: (number | null) | Category;
+  editorialCategory?: (string | null) | Category;
   /**
    * Optional overrides. When blank, the headline, standfirst and featured image are used.
    */
@@ -626,7 +641,7 @@ export interface SoftwareCategory {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   updatedAt: string;
@@ -639,7 +654,7 @@ export interface SoftwareCategory {
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: number;
+  id: string;
   name: string;
   /**
    * URL segment. Leave blank to generate it from the title. Changing it after publication breaks existing links.
@@ -661,7 +676,7 @@ export interface Tag {
  * via the `definition` "authors".
  */
 export interface Author {
-  id: number;
+  id: string;
   name: string;
   /**
    * URL segment. Leave blank to generate it from the title. Changing it after publication breaks existing links.
@@ -693,8 +708,8 @@ export interface Author {
     };
     [k: string]: unknown;
   } | null;
-  photo?: (number | null) | Media;
-  expertise?: (number | Category)[] | null;
+  photo?: (string | null) | Media;
+  expertise?: (string | Category)[] | null;
   /**
    * Qualifications, past roles or publications. Each one must be verifiable.
    */
@@ -740,7 +755,7 @@ export interface Author {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   updatedAt: string;
@@ -751,7 +766,7 @@ export interface Author {
  * via the `definition` "users".
  */
 export interface User {
-  id: number;
+  id: string;
   name: string;
   /**
    * Admins manage users and site settings. Editors publish. Reviewers fact-check and approve. Authors and contributors write drafts.
@@ -760,7 +775,7 @@ export interface User {
   /**
    * Link this account to the public author profile it writes as, if any.
    */
-  authorProfile?: (number | null) | Author;
+  authorProfile?: (string | null) | Author;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -786,7 +801,7 @@ export interface User {
  * via the `definition` "glossary-terms".
  */
 export interface GlossaryTerm {
-  id: number;
+  id: string;
   term: string;
   /**
    * For example "MQL". Shown next to the term and used in search.
@@ -796,6 +811,7 @@ export interface GlossaryTerm {
    * One or two plain sentences. This is what search engines and the glossary index show.
    */
   shortDefinition: string;
+  image?: (string | null) | Media;
   body?: {
     root: {
       type: string;
@@ -811,10 +827,10 @@ export interface GlossaryTerm {
     };
     [k: string]: unknown;
   } | null;
-  category?: (number | null) | Category;
-  relatedTerms?: (number | GlossaryTerm)[] | null;
-  relatedArticles?: (number | Article)[] | null;
-  authors?: (number | Author)[] | null;
+  category?: (string | null) | Category;
+  relatedTerms?: (string | GlossaryTerm)[] | null;
+  relatedArticles?: (string | Article)[] | null;
+  authors?: (string | Author)[] | null;
   /**
    * Optional overrides. When blank, the headline, standfirst and featured image are used.
    */
@@ -834,7 +850,7 @@ export interface GlossaryTerm {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -851,7 +867,7 @@ export interface GlossaryTerm {
    */
   lastReviewedAt?: string | null;
   starterContent?: boolean | null;
-  createdBy?: (number | null) | User;
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -861,13 +877,13 @@ export interface GlossaryTerm {
  * via the `definition` "vendors".
  */
 export interface Vendor {
-  id: number;
+  id: string;
   name: string;
   website?: string | null;
   /**
    * Use the vendor’s press kit logo and record the license as "press".
    */
-  logo?: (number | null) | Media;
+  logo?: (string | null) | Media;
   /**
    * Our own description of what the company sells and who it serves. Do not paste vendor marketing copy.
    */
@@ -927,7 +943,7 @@ export interface Vendor {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -942,8 +958,8 @@ export interface Vendor {
    * The date an editor last checked that this page is still accurate.
    */
   lastReviewedAt?: string | null;
-  reviewedBy?: (number | null) | Author;
-  createdBy?: (number | null) | User;
+  reviewedBy?: (string | null) | Author;
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -953,10 +969,10 @@ export interface Vendor {
  * via the `definition` "products".
  */
 export interface Product {
-  id: number;
+  id: string;
   name: string;
-  vendor: number | Vendor;
-  categories: (number | SoftwareCategory)[];
+  vendor: string | Vendor;
+  categories: (string | SoftwareCategory)[];
   /**
    * Our own words.
    */
@@ -1033,7 +1049,7 @@ export interface Product {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -1048,8 +1064,8 @@ export interface Product {
    * The date an editor last checked that this page is still accurate.
    */
   lastReviewedAt?: string | null;
-  reviewedBy?: (number | null) | Author;
-  createdBy?: (number | null) | User;
+  reviewedBy?: (string | null) | Author;
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1059,11 +1075,11 @@ export interface Product {
  * via the `definition` "comparisons".
  */
 export interface Comparison {
-  id: number;
+  id: string;
   title: string;
   standfirst: string;
-  category: number | SoftwareCategory;
-  products: (number | Product)[];
+  category: string | SoftwareCategory;
+  products: (string | Product)[];
   /**
    * One row per criterion. Write each product’s assessment in plain language, based on documentation or testing.
    */
@@ -1072,7 +1088,7 @@ export interface Comparison {
         criterion: string;
         assessments?:
           | {
-              product: number | Product;
+              product: string | Product;
               assessment: string;
               id?: string | null;
             }[]
@@ -1104,8 +1120,8 @@ export interface Comparison {
    * What we tested or read, when, and on which plans.
    */
   methodNotes?: string | null;
-  authors: (number | Author)[];
-  reviewer?: (number | null) | Author;
+  authors: (string | Author)[];
+  reviewer?: (string | null) | Author;
   publishedAt?: string | null;
   /**
    * Optional overrides. When blank, the headline, standfirst and featured image are used.
@@ -1126,7 +1142,7 @@ export interface Comparison {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -1141,7 +1157,7 @@ export interface Comparison {
    * The date an editor last checked that this page is still accurate.
    */
   lastReviewedAt?: string | null;
-  createdBy?: (number | null) | User;
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1151,9 +1167,10 @@ export interface Comparison {
  * via the `definition` "pages".
  */
 export interface Page {
-  id: number;
+  id: string;
   title: string;
   summary?: string | null;
+  image?: (string | null) | Media;
   body?: {
     root: {
       type: string;
@@ -1188,7 +1205,7 @@ export interface Page {
     /**
      * 1200 by 630 pixels works best.
      */
-    socialImage?: (number | null) | Media;
+    socialImage?: (string | null) | Media;
     noIndex?: boolean | null;
   };
   /**
@@ -1224,7 +1241,7 @@ export interface Page {
  * via the `definition` "newsletter-issues".
  */
 export interface NewsletterIssue {
-  id: number;
+  id: string;
   title: string;
   /**
    * Must match an edition key in Site settings.
@@ -1234,7 +1251,7 @@ export interface NewsletterIssue {
   intro?: string | null;
   items?:
     | {
-        article: number | Article;
+        article: string | Article;
         note?: string | null;
         id?: string | null;
       }[]
@@ -1273,7 +1290,7 @@ export interface NewsletterIssue {
  * via the `definition` "subscribers".
  */
 export interface Subscriber {
-  id: number;
+  id: string;
   email: string;
   status: 'pending' | 'confirmed' | 'unsubscribed';
   /**
@@ -1308,14 +1325,25 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
- * Newsroom tips, correction and removal requests, and advertising enquiries from the site forms.
+ * Newsroom tips, corrections, removals, privacy requests and advertising enquiries from the site forms.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "inquiries".
  */
 export interface Inquiry {
-  id: number;
-  kind: 'tip' | 'correction' | 'removal' | 'advertising' | 'pitch' | 'general';
+  id: string;
+  kind:
+    | 'tip'
+    | 'correction'
+    | 'removal'
+    | 'advertising'
+    | 'pitch'
+    | 'general'
+    | 'privacy-access'
+    | 'privacy-delete'
+    | 'privacy-correct'
+    | 'privacy-optout'
+    | 'privacy-object';
   subject: string;
   name: string;
   email: string;
@@ -1323,8 +1351,85 @@ export interface Inquiry {
   articleUrl?: string | null;
   message: string;
   status?: ('new' | 'in-progress' | 'resolved' | 'declined') | null;
-  assignedTo?: (number | null) | User;
+  assignedTo?: (string | null) | User;
   resolutionNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Topics you add become drafts for review. Topics automation finds may publish by themselves.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-queue".
+ */
+export interface ContentQueue {
+  id: string;
+  topic: string;
+  /**
+   * Comma separated.
+   */
+  keywords?: string | null;
+  pillar: string | Category;
+  format: 'guide' | 'explainer' | 'playbook' | 'framework' | 'checklist' | 'analysis';
+  tone: 'professional' | 'casual' | 'seo';
+  instructions?: string | null;
+  withImage?: boolean | null;
+  status: 'queued' | 'processing' | 'done' | 'failed';
+  article?: (string | null) | Article;
+  error?: string | null;
+  startedAt?: string | null;
+  model?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  autopilot?: boolean | null;
+  research?: string | null;
+  sources?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  createdBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-events".
+ */
+export interface SiteEvent {
+  id: string;
+  path: string;
+  visitor: string;
+  session: string;
+  source?: string | null;
+  channel?: string | null;
+  campaign?: string | null;
+  device?: string | null;
+  country?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Cookie choices made on the site. Kept for two years, then deleted automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consent-records".
+ */
+export interface ConsentRecord {
+  id: string;
+  receipt: string;
+  action: 'accept-all' | 'reject-all' | 'custom' | 'withdraw';
+  version: number;
+  analytics?: boolean | null;
+  advertising?: boolean | null;
+  gpc?: boolean | null;
+  path?: string | null;
+  device?: string | null;
+  country?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1335,29 +1440,29 @@ export interface Inquiry {
  * via the `definition` "search".
  */
 export interface Search {
-  id: number;
+  id: string;
   title?: string | null;
   priority?: number | null;
   doc:
     | {
         relationTo: 'articles';
-        value: number | Article;
+        value: string | Article;
       }
     | {
         relationTo: 'glossary-terms';
-        value: number | GlossaryTerm;
+        value: string | GlossaryTerm;
       }
     | {
         relationTo: 'vendors';
-        value: number | Vendor;
+        value: string | Vendor;
       }
     | {
         relationTo: 'products';
-        value: number | Product;
+        value: string | Product;
       }
     | {
         relationTo: 'comparisons';
-        value: number | Comparison;
+        value: string | Comparison;
       };
   path?: string | null;
   excerpt?: string | null;
@@ -1375,7 +1480,7 @@ export interface Search {
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: number;
+  id: string;
   key: string;
   data:
     | {
@@ -1392,7 +1497,7 @@ export interface PayloadKv {
  * via the `definition` "payload-jobs".
  */
 export interface PayloadJob {
-  id: number;
+  id: string;
   /**
    * Input data provided to the job
    */
@@ -1439,7 +1544,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'studio-autopilot' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1472,10 +1577,19 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'studio-autopilot' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1484,76 +1598,88 @@ export interface PayloadJob {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number;
+  id: string;
   document?:
     | ({
         relationTo: 'articles';
-        value: number | Article;
+        value: string | Article;
       } | null)
     | ({
         relationTo: 'authors';
-        value: number | Author;
+        value: string | Author;
       } | null)
     | ({
         relationTo: 'categories';
-        value: number | Category;
+        value: string | Category;
       } | null)
     | ({
         relationTo: 'tags';
-        value: number | Tag;
+        value: string | Tag;
       } | null)
     | ({
         relationTo: 'glossary-terms';
-        value: number | GlossaryTerm;
+        value: string | GlossaryTerm;
       } | null)
     | ({
         relationTo: 'software-categories';
-        value: number | SoftwareCategory;
+        value: string | SoftwareCategory;
       } | null)
     | ({
         relationTo: 'vendors';
-        value: number | Vendor;
+        value: string | Vendor;
       } | null)
     | ({
         relationTo: 'products';
-        value: number | Product;
+        value: string | Product;
       } | null)
     | ({
         relationTo: 'comparisons';
-        value: number | Comparison;
+        value: string | Comparison;
       } | null)
     | ({
         relationTo: 'pages';
-        value: number | Page;
+        value: string | Page;
       } | null)
     | ({
         relationTo: 'newsletter-issues';
-        value: number | NewsletterIssue;
+        value: string | NewsletterIssue;
       } | null)
     | ({
         relationTo: 'media';
-        value: number | Media;
+        value: string | Media;
       } | null)
     | ({
         relationTo: 'subscribers';
-        value: number | Subscriber;
+        value: string | Subscriber;
       } | null)
     | ({
         relationTo: 'inquiries';
-        value: number | Inquiry;
+        value: string | Inquiry;
+      } | null)
+    | ({
+        relationTo: 'content-queue';
+        value: string | ContentQueue;
+      } | null)
+    | ({
+        relationTo: 'site-events';
+        value: string | SiteEvent;
+      } | null)
+    | ({
+        relationTo: 'consent-records';
+        value: string | ConsentRecord;
       } | null)
     | ({
         relationTo: 'users';
-        value: number | User;
+        value: string | User;
       } | null)
     | ({
         relationTo: 'search';
-        value: number | Search;
+        value: string | Search;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -1563,10 +1689,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number;
+  id: string;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   key?: string | null;
   value?:
@@ -1586,7 +1712,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number;
+  id: string;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -1600,6 +1726,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   title?: T;
   standfirst?: T;
   featuredImage?: T;
+  bodyImage?: T;
   body?: T;
   keyTakeaways?:
     | T
@@ -1777,6 +1904,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   layer?: T;
   order?: T;
   description?: T;
+  image?: T;
   readerQuestions?:
     | T
     | {
@@ -1817,6 +1945,7 @@ export interface GlossaryTermsSelect<T extends boolean = true> {
   term?: T;
   abbreviation?: T;
   shortDefinition?: T;
+  image?: T;
   body?: T;
   category?: T;
   relatedTerms?: T;
@@ -1851,6 +1980,7 @@ export interface SoftwareCategoriesSelect<T extends boolean = true> {
   path?: T;
   order?: T;
   description?: T;
+  image?: T;
   evaluationCriteria?:
     | T
     | {
@@ -2023,6 +2153,7 @@ export interface ComparisonsSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
+  image?: T;
   body?: T;
   seo?:
     | T
@@ -2180,6 +2311,65 @@ export interface InquiriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-queue_select".
+ */
+export interface ContentQueueSelect<T extends boolean = true> {
+  topic?: T;
+  keywords?: T;
+  pillar?: T;
+  format?: T;
+  tone?: T;
+  instructions?: T;
+  withImage?: T;
+  status?: T;
+  article?: T;
+  error?: T;
+  startedAt?: T;
+  model?: T;
+  inputTokens?: T;
+  outputTokens?: T;
+  autopilot?: T;
+  research?: T;
+  sources?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-events_select".
+ */
+export interface SiteEventsSelect<T extends boolean = true> {
+  path?: T;
+  visitor?: T;
+  session?: T;
+  source?: T;
+  channel?: T;
+  campaign?: T;
+  device?: T;
+  country?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consent-records_select".
+ */
+export interface ConsentRecordsSelect<T extends boolean = true> {
+  receipt?: T;
+  action?: T;
+  version?: T;
+  analytics?: T;
+  advertising?: T;
+  gpc?: T;
+  path?: T;
+  device?: T;
+  country?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -2256,6 +2446,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2298,36 +2489,36 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  * via the `definition` "homepage".
  */
 export interface Homepage {
-  id: number;
+  id: string;
   /**
    * The first is the hero. The next two sit beside it. Drag to reorder.
    */
-  leadStories?: (number | Article)[] | null;
+  leadStories?: (string | Article)[] | null;
   /**
    * Important analysis, guides and commentary worth surfacing.
    */
-  editorsPicks?: (number | Article)[] | null;
+  editorsPicks?: (string | Article)[] | null;
   /**
    * Deeper pieces on stack strategy, automation, data and intent, operations and revenue technology.
    */
-  analysis?: (number | Article)[] | null;
+  analysis?: (string | Article)[] | null;
   software?:
     | (
         | {
             relationTo: 'comparisons';
-            value: number | Comparison;
+            value: string | Comparison;
           }
         | {
             relationTo: 'articles';
-            value: number | Article;
+            value: string | Article;
           }
         | {
             relationTo: 'vendors';
-            value: number | Vendor;
+            value: string | Vendor;
           }
         | {
             relationTo: 'products';
-            value: number | Product;
+            value: string | Product;
           }
       )[]
     | null;
@@ -2335,11 +2526,11 @@ export interface Homepage {
     | (
         | {
             relationTo: 'articles';
-            value: number | Article;
+            value: string | Article;
           }
         | {
             relationTo: 'glossary-terms';
-            value: number | GlossaryTerm;
+            value: string | GlossaryTerm;
           }
       )[]
     | null;
@@ -2351,10 +2542,20 @@ export interface Homepage {
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
-  id: number;
+  id: string;
   tagline?: string | null;
   description?: string | null;
-  defaultSocialImage?: (number | null) | Media;
+  defaultSocialImage?: (string | null) | Media;
+  pageImages?: {
+    news?: (string | null) | Media;
+    resources?: (string | null) | Media;
+    software?: (string | null) | Media;
+    topics?: (string | null) | Media;
+    glossary?: (string | null) | Media;
+    newsletter?: (string | null) | Media;
+    authors?: (string | null) | Media;
+    search?: (string | null) | Media;
+  };
   /**
    * Only add profiles that exist and are maintained.
    */
@@ -2434,6 +2635,24 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: string;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage_select".
  */
 export interface HomepageSelect<T extends boolean = true> {
@@ -2454,6 +2673,18 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   tagline?: T;
   description?: T;
   defaultSocialImage?: T;
+  pageImages?:
+    | T
+    | {
+        news?: T;
+        resources?: T;
+        software?: T;
+        topics?: T;
+        glossary?: T;
+        newsletter?: T;
+        authors?: T;
+        search?: T;
+      };
   social?:
     | T
     | {
@@ -2503,6 +2734,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -2510,6 +2751,17 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskStudio-autopilot".
+ */
+export interface TaskStudioAutopilot {
+  input?: unknown;
+  output: {
+    attempted?: number | null;
+    done?: number | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2522,16 +2774,16 @@ export interface TaskSchedulePublish {
     doc?:
       | ({
           relationTo: 'articles';
-          value: number | Article;
+          value: string | Article;
         } | null)
       | ({
           relationTo: 'comparisons';
-          value: number | Comparison;
+          value: string | Comparison;
         } | null);
     global?: string | null;
     user?: {
       relationTo: 'users';
-      value: number | User;
+      value: string | User;
     } | null;
   };
   output?: unknown;

@@ -23,6 +23,7 @@ export default async function NewsletterPage() {
     <>
       <PageHead
         title="Newsletters"
+        image={(await getSiteSettings()).pageImages?.newsletter}
         lede="What you get, how often, and how to leave. We confirm every signup by email before sending anything."
       >
         <Breadcrumbs items={[{ name: 'Newsletters', path: '/newsletter' }]} />

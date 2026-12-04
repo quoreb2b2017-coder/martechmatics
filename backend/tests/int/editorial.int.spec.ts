@@ -11,9 +11,9 @@ import type { Article, User } from '@/payload-types'
 
 let payload: Payload
 const users: Record<string, User> = {}
-const created: { collection: 'articles' | 'users'; id: number }[] = []
-let pillarId: number
-let deskId: number
+const created: { collection: 'articles' | 'users'; id: string }[] = []
+let pillarId: string
+let deskId: string
 
 const lexical = (text: string) => ({
   root: {

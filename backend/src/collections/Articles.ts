@@ -74,7 +74,18 @@ const applyEditorialRules: CollectionBeforeChangeHook = async ({
 
   // Scheduled publishing runs as a background job without a signed-in user.
   // Only editors can schedule, so a scheduled piece carries that authority.
-  const role: Role | null = req.user ? roleOf(req.user) : from === 'scheduled' ? 'editor' : null
+  // The AI studio only gets writer rights. The one exception is autopublish, set by
+  // runQueueItem after its automatic check, when STUDIO_AUTOPUBLISH is on.
+  const role: Role | null =
+    req.context?.studio === true
+      ? req.context.autopublish === true
+        ? 'editor'
+        : 'author'
+      : req.user
+        ? roleOf(req.user)
+        : from === 'scheduled'
+          ? 'editor'
+          : null
 
   if (!seed) {
     const transition = checkTransition(role, from, requested)
@@ -137,6 +148,13 @@ const contentFields: Field[] = [
     type: 'upload',
     relationTo: 'media',
     admin: { description: 'Alternative text, credit and license come from the media record.' },
+  },
+  {
+    name: 'bodyImage',
+    label: 'Photo inside the article',
+    type: 'upload',
+    relationTo: 'media',
+    admin: { description: 'Shown partway through the text, before the middle heading.' },
   },
   { name: 'body', type: 'richText', editor: editorialEditor, required: true },
   {

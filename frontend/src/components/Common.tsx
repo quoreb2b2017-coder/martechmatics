@@ -1,6 +1,9 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import type { Media } from '@/payload-types'
+import { mediaOf, mediaUrl } from '@/lib/docs'
 import { breadcrumbJsonLd, serializeJsonLd } from '@/lib/jsonld'
 
 export function JsonLd({ data }: { data: Record<string, unknown> | Record<string, unknown>[] }) {
@@ -64,14 +67,21 @@ export function PageHead({
   lede,
   children,
   below,
+  image,
 }: {
   title: string
   lede?: ReactNode
+  image?: Media | string | null
   children?: ReactNode
   below?: ReactNode
 }) {
+  const photo = mediaOf(image)
+  const src = mediaUrl(photo, 'hero')
   return (
-    <div className="page-head">
+    <div className={src ? 'page-head page-head--photo' : 'page-head'}>
+      {src ? (
+        <Image className="page-head__img" src={src} alt="" fill priority sizes="100vw" />
+      ) : null}
       <div className="container">
         {children}
         <h1>{title}</h1>

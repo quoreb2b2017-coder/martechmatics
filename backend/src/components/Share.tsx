@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+
+const noSubscribe = () => () => undefined
 
 /**
  * Sharing without third-party scripts: plain share URLs plus copy-link and,
@@ -8,6 +10,12 @@ import { useState } from 'react'
  */
 export function Share({ url, title }: { url: string; title: string }) {
   const [copied, setCopied] = useState(false)
+  // False on the server and during hydration, so both render the same markup.
+  const canShare = useSyncExternalStore(
+    noSubscribe,
+    () => 'share' in navigator,
+    () => false,
+  )
   const encodedUrl = encodeURIComponent(url)
   const encodedTitle = encodeURIComponent(title)
 
@@ -57,7 +65,7 @@ export function Share({ url, title }: { url: string; title: string }) {
       <button type="button" className="btn btn--quiet btn--small" onClick={copy} aria-live="polite">
         {copied ? 'Link copied' : 'Copy link'}
       </button>
-      {typeof navigator !== 'undefined' && 'share' in navigator ? (
+      {canShare ? (
         <button type="button" className="btn btn--quiet btn--small" onClick={native}>
           More
         </button>

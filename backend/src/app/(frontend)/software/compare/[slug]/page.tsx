@@ -38,14 +38,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function ComparisonPage({ params }: { params: Promise<Params> }) {
   const comparison = await findOneBySlug<Comparison>('comparisons', (await params).slug)
   if (!comparison) notFound()
-  const products = populatedMany(comparison.products as Array<Product | number>)
+  const products = populatedMany(comparison.products as Array<Product | string>)
   const vendors = products
-    .map((p) => populated(p.vendor as Vendor | number))
+    .map((p) => populated(p.vendor as Vendor | string))
     .filter((v): v is Vendor => !!v)
-  const category = populated(comparison.category as SoftwareCategory | number)
-  const authors = populatedMany(comparison.authors as Array<Author | number>)
-  const reviewer = populated(comparison.reviewer as Author | number)
-  const idOf = (v: unknown) => (v && typeof v === 'object' ? (v as { id: number }).id : v)
+  const category = populated(comparison.category as SoftwareCategory | string)
+  const authors = populatedMany(comparison.authors as Array<Author | string>)
+  const reviewer = populated(comparison.reviewer as Author | string)
+  const idOf = (v: unknown) => (v && typeof v === 'object' ? (v as { id: string }).id : v)
 
   return (
     <article>

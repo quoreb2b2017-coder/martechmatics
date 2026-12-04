@@ -52,7 +52,12 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: [...securityHeaders, { key: 'Content-Security-Policy', value: csp }] }]
   },
   async redirects() {
+    const api = (process.env.PAYLOAD_API_URL || 'http://localhost:3000').replace(/\/$/, '')
     return [
+      // The dashboard runs in the backend app.
+      { source: '/admin/:path*', destination: `${api}/admin/:path*`, permanent: false },
+      { source: '/do-not-sell', destination: '/privacy-choices', permanent: true },
+      { source: '/do-not-sell-my-info', destination: '/privacy-choices', permanent: true },
       { source: '/rss', destination: '/feed.xml', permanent: true },
       { source: '/feed', destination: '/feed.xml', permanent: true },
       { source: '/team', destination: '/authors', permanent: true },

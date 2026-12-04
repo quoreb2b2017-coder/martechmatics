@@ -20,7 +20,7 @@ async function loadHub(slug: string) {
   // Hubs without published coverage do not exist publicly.
   if (!category || (counts.get(category.id) ?? 0) === 0) return null
   const parent =
-    populated(category.parent as Category | number) ??
+    populated(category.parent as Category | string) ??
     (category.parent ? (categories.find((c) => c.id === category.parent) ?? null) : null)
   const children = categories.filter(
     (c) =>
@@ -75,7 +75,7 @@ export default async function TopicHub({
   ])
   if (latest.docs.length === 0) notFound()
 
-  const shown = new Set<number>()
+  const shown = new Set<string>()
   const [lead, ...rest] = latest.docs
   if (lead) shown.add(lead.id)
   const guideItems = (guides?.docs ?? []).filter((a) => !shown.has(a.id) && shown.add(a.id))
@@ -87,8 +87,8 @@ export default async function TopicHub({
   })
   const softwareCats = populatedMany(
     (parent
-      ? (parent.softwareCategories as Array<SoftwareCategory | number>)
-      : category.softwareCategories) as Array<SoftwareCategory | number>,
+      ? (parent.softwareCategories as Array<SoftwareCategory | string>)
+      : category.softwareCategories) as Array<SoftwareCategory | string>,
   )
   const section = (parent ?? category).section
   const crumbs = [
@@ -103,6 +103,7 @@ export default async function TopicHub({
     <>
       <PageHead
         title={category.name}
+        image={category.image ?? parent?.image}
         lede={category.description}
         below={
           <>
@@ -201,7 +202,7 @@ export default async function TopicHub({
             />
             <div className="grid grid--4">
               {guideItems.map((a) => (
-                <Story key={a.id} article={a} variant="card" showImage={false} />
+                <Story key={a.id} article={a} variant="card" />
               ))}
             </div>
           </div>

@@ -68,7 +68,7 @@ export function ProductTable({ products }: { products: Product[] }) {
         </thead>
         <tbody>
           {products.map((p) => {
-            const vendor = populated(p.vendor as Vendor | number)
+            const vendor = populated(p.vendor as Vendor | string)
             return (
               <tr key={p.id}>
                 <th scope="row">

@@ -182,9 +182,22 @@ const KIND_OPTIONS = {
     { value: 'general', label: 'Something else' },
   ],
   advertise: [{ value: 'advertising', label: 'Advertising or partnership' }],
+  privacy: [
+    { value: 'privacy-access', label: 'See or get a copy of my data' },
+    { value: 'privacy-delete', label: 'Delete my data' },
+    { value: 'privacy-correct', label: 'Correct my data' },
+    { value: 'privacy-optout', label: 'Do not sell or share my data' },
+    { value: 'privacy-object', label: 'Object to or restrict a use of my data' },
+  ],
 }
 
-export function InquiryForm({ variant = 'contact' }: { variant?: 'contact' | 'advertise' }) {
+const MESSAGE_LABEL = {
+  contact: 'Message',
+  advertise: 'What would you like to discuss?',
+  privacy: 'Anything that helps us find your data (optional)',
+}
+
+export function InquiryForm({ variant = 'contact' }: { variant?: keyof typeof KIND_OPTIONS }) {
   const [state, action, pending] = useActionState(submitInquiry, initial)
   const id = useId()
   const options = KIND_OPTIONS[variant]
@@ -204,7 +217,9 @@ export function InquiryForm({ variant = 'contact' }: { variant?: 'contact' | 'ad
       <Honeypot />
       {options.length > 1 ? (
         <div className="field">
-          <label htmlFor={`${id}-kind`}>What is this about?</label>
+          <label htmlFor={`${id}-kind`}>
+            {variant === 'privacy' ? 'What would you like us to do?' : 'What is this about?'}
+          </label>
           <select
             id={`${id}-kind`}
             key={v.kind || 'initial'}
@@ -259,18 +274,20 @@ export function InquiryForm({ variant = 'contact' }: { variant?: 'contact' | 'ad
           ) : null}
         </div>
       </div>
-      <div className="field">
-        <label htmlFor={`${id}-org`}>
-          Organization {variant === 'contact' ? '(optional)' : ''}
-        </label>
-        <input
-          id={`${id}-org`}
-          name="organization"
-          className="input"
-          autoComplete="organization"
-          defaultValue={v.organization}
-        />
-      </div>
+      {variant === 'privacy' ? null : (
+        <div className="field">
+          <label htmlFor={`${id}-org`}>
+            Organization {variant === 'contact' ? '(optional)' : ''}
+          </label>
+          <input
+            id={`${id}-org`}
+            name="organization"
+            className="input"
+            autoComplete="organization"
+            defaultValue={v.organization}
+          />
+        </div>
+      )}
       {variant === 'contact' ? (
         <div className="field">
           <label htmlFor={`${id}-url`}>
@@ -293,15 +310,13 @@ export function InquiryForm({ variant = 'contact' }: { variant?: 'contact' | 'ad
         </div>
       ) : null}
       <div className="field">
-        <label htmlFor={`${id}-message`}>
-          {variant === 'advertise' ? 'What would you like to discuss?' : 'Message'}
-        </label>
+        <label htmlFor={`${id}-message`}>{MESSAGE_LABEL[variant]}</label>
         <textarea
           id={`${id}-message`}
           name="message"
           defaultValue={v.message}
           className="textarea"
-          required
+          required={variant !== 'privacy'}
           aria-invalid={err.message ? true : undefined}
         />
         {err.message ? (
@@ -310,12 +325,14 @@ export function InquiryForm({ variant = 'contact' }: { variant?: 'contact' | 'ad
           </p>
         ) : null}
         <p className="hint">
-          Do not send confidential documents through this form. Ask for a secure channel instead.
+          {variant === 'privacy'
+            ? 'Use the email address we would hold for you. Do not send identity documents here.'
+            : 'Do not send confidential documents through this form. Ask for a secure channel instead.'}
         </p>
       </div>
       <div>
         <button type="submit" className="btn" disabled={pending}>
-          {pending ? 'Sending…' : 'Send message'}
+          {pending ? 'Sending…' : variant === 'privacy' ? 'Send request' : 'Send message'}
         </button>
       </div>
       {state.status === 'error' ? <Status state={state} /> : null}

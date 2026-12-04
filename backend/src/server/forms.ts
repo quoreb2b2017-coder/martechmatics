@@ -13,6 +13,7 @@ import {
   unsubscribeTokenValid,
 } from '@/lib/newsletter'
 import { getPayloadClient } from '@/lib/payload'
+import { PRIVACY_KINDS } from '@/lib/privacy'
 import { clientKey, rateLimit } from '@/lib/rateLimit'
 
 export type FormState = {
@@ -279,7 +280,15 @@ export async function unsubscribe(_prev: FormState, formData: FormData): Promise
 /* Contact and advertising forms                                       */
 /* ------------------------------------------------------------------ */
 
-const INQUIRY_KINDS = ['tip', 'correction', 'removal', 'advertising', 'pitch', 'general'] as const
+const INQUIRY_KINDS = [
+  'tip',
+  'correction',
+  'removal',
+  'advertising',
+  'pitch',
+  'general',
+  ...PRIVACY_KINDS,
+] as const
 type InquiryKind = (typeof INQUIRY_KINDS)[number]
 
 async function submitInquiryImpl(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -304,10 +313,11 @@ async function submitInquiryImpl(_prev: FormState, formData: FormData): Promise<
   const articleUrl = text(formData, 'articleUrl', 500)
   const message = text(formData, 'message', 6000)
 
+  const privacy = kind.startsWith('privacy-')
   const fieldErrors: Record<string, string> = {}
   if (!name) fieldErrors.name = 'Enter your name.'
   if (!isValidEmail(email)) fieldErrors.email = 'Enter a valid email address.'
-  if (message.length < 20)
+  if (!privacy && message.length < 20)
     fieldErrors.message = 'Add a little more detail so we can act on this (at least 20 characters).'
   if ((kind === 'correction' || kind === 'removal') && !articleUrl)
     fieldErrors.articleUrl = 'Link the page this is about.'
@@ -321,13 +331,27 @@ async function submitInquiryImpl(_prev: FormState, formData: FormData): Promise<
     advertising: 'Advertising enquiry',
     pitch: 'Contributor pitch',
     general: 'General message',
+    'privacy-access': 'Privacy request (access or copy)',
+    'privacy-delete': 'Privacy request (delete)',
+    'privacy-correct': 'Privacy request (correct)',
+    'privacy-optout': 'Privacy request (do not sell or share)',
+    'privacy-object': 'Privacy request (object or restrict)',
   }
   const subject = `${labels[kind]} from ${name}${organization ? `, ${organization}` : ''}`
 
   const payload = await getPayloadClient()
   await payload.create({
     collection: 'inquiries',
-    data: { kind, subject, name, email, organization, articleUrl, message, status: 'new' },
+    data: {
+      kind,
+      subject,
+      name,
+      email,
+      organization,
+      articleUrl,
+      message: message || 'No further details given.',
+      status: 'new',
+    },
     overrideAccess: true,
   })
 
@@ -345,7 +369,14 @@ async function submitInquiryImpl(_prev: FormState, formData: FormData): Promise<
     }
   }
 
-  const replies: Record<InquiryKind, string> = {
+  if (privacy)
+    return {
+      status: 'success',
+      message:
+        'Your request is recorded. We will reply to the email you gave, usually within 30 days, and may first ask you to confirm that the address is yours.',
+    }
+
+  const replies: Partial<Record<InquiryKind, string>> = {
     tip: 'Thanks. An editor reads every tip. If we follow up, we will contact you at the address you gave.',
     correction:
       'Thanks. An editor will review the page. If we correct it, the correction note will appear on the article.',
@@ -357,7 +388,10 @@ async function submitInquiryImpl(_prev: FormState, formData: FormData): Promise<
       'Thanks. Editors review pitches against our contributor guidelines and reply if it is a fit.',
     general: 'Thanks. Your message has reached the right team.',
   }
-  return { status: 'success', message: replies[kind] }
+  return {
+    status: 'success',
+    message: replies[kind] ?? 'Thanks. Your message has reached the right team.',
+  }
 }
 
 /* ------------------------------------------------------------------ */

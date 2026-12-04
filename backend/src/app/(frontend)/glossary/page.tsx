@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { Breadcrumbs, EmptyState, JsonLd, PageHead } from '@/components/Common'
 import { itemListJsonLd } from '@/lib/jsonld'
-import { getGlossaryTerms } from '@/lib/queries'
+import { getGlossaryTerms, getSiteSettings } from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 
 export const revalidate = 600
@@ -28,6 +28,7 @@ export default async function GlossaryIndex() {
     <>
       <PageHead
         title="Glossary"
+        image={(await getSiteSettings()).pageImages?.glossary}
         lede="Plain-language definitions of the terms you meet when buying, building and running a marketing technology stack."
         below={
           <>

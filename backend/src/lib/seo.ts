@@ -11,7 +11,7 @@ type SeoFields =
       title?: string | null
       description?: string | null
       canonicalUrl?: string | null
-      socialImage?: Media | number | null
+      socialImage?: Media | string | null
       noIndex?: boolean | null
     }
   | null
@@ -22,7 +22,7 @@ export function buildMetadata(args: {
   description?: string | null
   path: string
   seo?: SeoFields
-  image?: Media | number | null
+  image?: Media | string | null
   type?: 'website' | 'article' | 'profile'
   publishedTime?: string | null
   modifiedTime?: string | null

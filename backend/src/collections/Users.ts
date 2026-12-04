@@ -15,7 +15,8 @@ export const Users: CollectionConfig = {
     group: 'Administration',
   },
   auth: {
-    tokenExpiration: 60 * 60 * 8,
+    // Two hours; Payload offers to renew it while someone is working.
+    tokenExpiration: 60 * 60 * 2,
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
     cookies: { sameSite: 'Lax', secure: process.env.NODE_ENV === 'production' },

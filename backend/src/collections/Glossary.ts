@@ -62,6 +62,12 @@ export const GlossaryTerms: CollectionConfig = {
           'One or two plain sentences. This is what search engines and the glossary index show.',
       },
     },
+    {
+      name: 'image',
+      label: 'Header photo',
+      type: 'upload',
+      relationTo: 'media',
+    },
     { name: 'body', label: 'Explanation', type: 'richText', editor: editorialEditor },
     { name: 'category', type: 'relationship', relationTo: 'categories' },
     {

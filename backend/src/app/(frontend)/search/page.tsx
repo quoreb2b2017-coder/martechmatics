@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Breadcrumbs, EmptyState, PageHead, Pagination, pageNumber } from '@/components/Common'
 import { SearchBar } from '@/components/SearchBar'
 import { formatDay } from '@/lib/dates'
-import { search } from '@/lib/queries'
+import { getSiteSettings, search } from '@/lib/queries'
 
 export const metadata: Metadata = {
   title: 'Search',
@@ -23,6 +23,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <>
       <PageHead
         title="Search"
+        image={(await getSiteSettings()).pageImages?.search}
         below={
           <SearchBar
             id="q"

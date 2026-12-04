@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { ReactNode } from 'react'
 import {
   RichText as LexicalRichText,
   type JSXConvertersFunction,
@@ -35,7 +36,16 @@ type BlockFields<T> = { fields: T & { blockType: string; id?: string } }
  * - affiliate links get rel="sponsored nofollow"
  * - custom blocks render as figures, pull quotes, callouts and Q&A
  */
-export function RichText({ data, className = 'prose' }: { data: LexicalDoc; className?: string }) {
+export function RichText({
+  data,
+  className = 'prose',
+  insert,
+}: {
+  data: LexicalDoc
+  className?: string
+  /** Content placed just before the heading with this id. */
+  insert?: { before: string; node: ReactNode }
+}) {
   if (!data?.root) return null
   const nextId = createHeadingIdFactory()
 
@@ -47,7 +57,15 @@ export function RichText({ data, className = 'prose' }: { data: LexicalDoc; clas
       const tag = (['h2', 'h3', 'h4'].includes(n.tag ?? '') ? n.tag : 'h2') as 'h2' | 'h3' | 'h4'
       const id = tag === 'h4' ? undefined : nextId(nodeText(n as never).trim())
       const Tag = tag
-      return <Tag id={id}>{children}</Tag>
+      const heading = <Tag id={id}>{children}</Tag>
+      return insert && id === insert.before ? (
+        <>
+          {insert.node}
+          {heading}
+        </>
+      ) : (
+        heading
+      )
     },
     link: ({ node, nodesToJSX }) => {
       const n = node as unknown as Node
@@ -123,10 +141,9 @@ export function RichText({ data, className = 'prose' }: { data: LexicalDoc; clas
             height={dims.height}
             sizes="(min-width: 64rem) 672px, 100vw"
           />
-          {caption || media.credit ? (
+          {caption ? (
             <figcaption>
-              {caption ? <span>{caption}</span> : null}
-              {media.credit ? <span>Credit: {media.credit}</span> : null}
+              <span>{caption}</span>
             </figcaption>
           ) : null}
         </figure>
@@ -190,7 +207,7 @@ export function RichText({ data, className = 'prose' }: { data: LexicalDoc; clas
       chart: ({ node }: { node: unknown }) => {
         const f = (
           node as unknown as BlockFields<{
-            image: Media | number
+            image: Media | string
             title: string
             caption?: string
             dataSource: string

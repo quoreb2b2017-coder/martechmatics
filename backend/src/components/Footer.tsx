@@ -5,7 +5,6 @@ import { safeExternalUrl } from '@/lib/urls'
 import { getCategories, getCategoryCounts, getPages } from '@/lib/queries'
 
 import { CookieSettingsButton } from './Consent'
-import { NewsletterForm } from './Forms'
 import { Wordmark } from './Header'
 
 const NETWORK_LABELS: Record<string, string> = {
@@ -38,13 +37,30 @@ export async function Footer({ settings }: { settings: SiteSetting }) {
   return (
     <footer className="site-footer">
       <div className="container">
-        <div className="footer-top">
+        {primaryEdition ? (
+          <div className="footer-cta">
+            <div>
+              <h2>{primaryEdition.name}</h2>
+              <p>
+                {primaryEdition.description} {primaryEdition.frequency}.
+              </p>
+            </div>
+            <Link className="btn" href="/newsletter">
+              Subscribe to the briefing
+            </Link>
+          </div>
+        ) : null}
+
+        <div className="footer-cols">
           <div className="footer-brand">
             <Wordmark />
             <p>
               {settings.description ||
                 'Reporting, analysis and practical guides on marketing technology for B2B marketing teams.'}
             </p>
+            <a className="footer-rss" href="/feed.xml">
+              RSS feed
+            </a>
             {social.length ? (
               <ul className="footer-social" aria-label="MartechMatics on social media">
                 {social.map((s) => (
@@ -57,18 +73,6 @@ export async function Footer({ settings }: { settings: SiteSetting }) {
               </ul>
             ) : null}
           </div>
-          {primaryEdition ? (
-            <div className="footer-newsletter">
-              <h2>{primaryEdition.name}</h2>
-              <p>
-                {primaryEdition.description} {primaryEdition.frequency}.
-              </p>
-              <NewsletterForm editions={[primaryEdition]} source="footer" compact />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="footer-cols">
           <nav aria-labelledby="footer-topics">
             <h2 id="footer-topics">Topics</h2>
             <ul>
@@ -150,6 +154,9 @@ export async function Footer({ settings }: { settings: SiteSetting }) {
                 <Link href={p.path || `/${p.slug}`}>{p.title}</Link>
               </li>
             ))}
+            <li>
+              <Link href="/privacy-choices">Your privacy choices</Link>
+            </li>
             <li>
               <CookieSettingsButton />
             </li>

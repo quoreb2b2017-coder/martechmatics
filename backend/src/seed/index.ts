@@ -50,7 +50,7 @@ async function findBySlug(
     draft: true,
     overrideAccess: true,
   })
-  return r.docs[0] as { id: number } | undefined
+  return r.docs[0] as { id: string } | undefined
 }
 
 async function upsert<T extends Record<string, unknown>>(
@@ -58,7 +58,7 @@ async function upsert<T extends Record<string, unknown>>(
   collection: Parameters<Payload['create']>[0]['collection'],
   slug: string,
   data: T,
-): Promise<number> {
+): Promise<string> {
   const existing = await findBySlug(payload, collection as never, slug)
   if (existing) return existing.id
   const created = await payload.create({
@@ -67,7 +67,7 @@ async function upsert<T extends Record<string, unknown>>(
     overrideAccess: true,
     context,
   })
-  return created.id as number
+  return created.id as string
 }
 
 async function main() {
@@ -115,7 +115,7 @@ async function main() {
   log('Editorial desks ready')
 
   /* Taxonomy ------------------------------------------------------------- */
-  const categoryIds = new Map<string, number>()
+  const categoryIds = new Map<string, string>()
   for (const pillar of PILLARS) {
     const id = await upsert(payload, 'categories', pillar.slug, {
       name: pillar.name,
@@ -140,7 +140,7 @@ async function main() {
     }
   }
 
-  const softwareIds = new Map<string, number>()
+  const softwareIds = new Map<string, string>()
   for (const sc of SOFTWARE_CATEGORIES) {
     const id = await upsert(payload, 'software-categories', sc.slug, {
       name: sc.name,
@@ -163,7 +163,7 @@ async function main() {
     })
   }
 
-  const tagIds = new Map<string, number>()
+  const tagIds = new Map<string, string>()
   for (const name of TAGS)
     tagIds.set(
       name,
@@ -176,7 +176,7 @@ async function main() {
   const files = readdirSync(articleDir)
     .filter((f) => f.endsWith('.md'))
     .sort()
-  const articleIds = new Map<string, number>()
+  const articleIds = new Map<string, string>()
   const now = Date.now()
 
   for (const [index, file] of files.entries()) {
@@ -213,10 +213,10 @@ async function main() {
         subcategory: data.subcategory ? categoryIds.get(str(data.subcategory)) : undefined,
         tags: list(data.tags)
           .map((t) => tagIds.get(t))
-          .filter((v): v is number => !!v),
+          .filter((v): v is string => !!v),
         softwareCategories: list(data.softwareCategories)
           .map((s) => softwareIds.get(s))
-          .filter((v): v is number => !!v),
+          .filter((v): v is string => !!v),
         authors: [editorialDesk],
         featuredImage: media.id,
         body: markdownToLexical(body) as never,
@@ -237,12 +237,12 @@ async function main() {
       overrideAccess: true,
       context,
     })
-    articleIds.set(slug, created.id as number)
+    articleIds.set(slug, created.id as string)
     log(`Article: ${slug}`)
   }
 
   /* Glossary --------------------------------------------------------------- */
-  const termIds = new Map<string, number>()
+  const termIds = new Map<string, string>()
   for (const t of GLOSSARY) {
     termIds.set(
       t.slug,
@@ -266,7 +266,7 @@ async function main() {
     await payload.update({
       collection: 'glossary-terms',
       id: termIds.get(t.slug)!,
-      data: { relatedTerms: t.related.map((r) => termIds.get(r)).filter((v): v is number => !!v) },
+      data: { relatedTerms: t.related.map((r) => termIds.get(r)).filter((v): v is string => !!v) },
       overrideAccess: true,
       context,
     })
@@ -376,7 +376,7 @@ async function main() {
   if (!home.leadStories?.length) {
     const lead = ['martech-stack-sprawl', 'intent-data-types-explained', 'mql-sql-framework']
       .map((s) => articleIds.get(s))
-      .filter((v): v is number => !!v)
+      .filter((v): v is string => !!v)
     await payload.updateGlobal({
       slug: 'homepage',
       data: { leadStories: lead },

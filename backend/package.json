@@ -11,6 +11,7 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
+    "photos": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/photos.ts",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "assets": "node scripts/generate-assets.mjs",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
@@ -22,6 +23,7 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@fontsource-variable/literata": "^5.3.0",
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@payloadcms/db-mongodb": "3.92.0",
