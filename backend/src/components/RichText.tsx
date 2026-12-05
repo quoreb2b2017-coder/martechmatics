@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { Photo } from './Photo'
 import type { ReactNode } from 'react'
 import {
   RichText as LexicalRichText,
@@ -131,10 +131,11 @@ export function RichText({
       const src = mediaUrl(media, 'card')
       if (!media || !src) return null
       const dims = mediaDims(media, 'card')
-      const caption = (n.fields?.caption as string) || media.caption
+      const stored = (n.fields?.caption as string) || media.caption
+      const caption = stored === 'Photo on Pixabay' ? '' : stored
       return (
         <figure className="figure">
-          <Image
+          <Photo
             src={src}
             alt={media.alt}
             width={dims.width}
@@ -226,7 +227,7 @@ export function RichText({
             <p style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, marginBottom: '0.6rem' }}>
               {f.title}
             </p>
-            <Image
+            <Photo
               src={src}
               alt={media.alt}
               width={dims.width}

@@ -33,6 +33,14 @@ export const Media: CollectionConfig = {
   },
   fields: [
     {
+      name: 'externalUrl',
+      label: 'Pixabay link',
+      type: 'text',
+      admin: {
+        description: 'When this is set, the site shows the Pixabay image directly and does not use the uploaded file.',
+      },
+    },
+    {
       name: 'alt',
       label: 'Alternative text',
       type: 'text',

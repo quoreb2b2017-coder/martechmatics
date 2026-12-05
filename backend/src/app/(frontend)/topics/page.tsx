@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import { Photo } from '@/components/Photo'
 import Link from 'next/link'
 
 import { Breadcrumbs, PageHead } from '@/components/Common'
@@ -56,7 +56,7 @@ export default async function TopicsPage() {
                 aria-labelledby={`topic-${p.id}`}
               >
                 {mediaUrl(mediaOf(p.image), 'card') ? (
-                  <Image
+                  <Photo
                     className="topic-card__img"
                     src={mediaUrl(mediaOf(p.image), 'card')!}
                     alt=""

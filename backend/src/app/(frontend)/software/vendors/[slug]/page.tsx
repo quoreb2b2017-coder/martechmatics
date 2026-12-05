@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import { Photo } from '@/components/Photo'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -58,7 +58,7 @@ export default async function VendorPage({ params }: { params: Promise<Params> }
           </div>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             {logoSrc && logo ? (
-              <Image
+              <Photo
                 src={logoSrc}
                 alt={logo.alt}
                 width={64}

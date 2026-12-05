@@ -4,6 +4,7 @@ import { FORMATS, type LayerKey } from '@/lib/constants'
 import { AUTO_FORMATS, draftProblems, STUDIO_TONES, stripLinks } from '@/lib/studio'
 import { slugify, truncate } from '@/lib/text'
 import type { Category, ContentQueue } from '@/payload-types'
+import { coverCaption } from '@/seed/covers'
 import { markdownToLexical } from '@/seed/markdown'
 
 import { askClaude, StudioError, type ClaudeResult } from './claude'
@@ -61,7 +62,7 @@ Fields:
 - takeaways: three to five short points.
 - metaTitle: at most 60 characters. metaDescription: 120 to 155 characters.
 - tags: up to four, chosen only from the supplied tag list.
-- imagePrompt: one sentence describing an abstract cover illustration. imageAlt: plain description of that image.`
+- imagePrompt: one sentence describing a specific illustration of this article's topic, using objects or a diagram a reader would connect to the headline. Not a generic office, meeting or abstract stripes. imageAlt: plain description of that image.`
 
 async function write(
   item: ContentQueue,
@@ -201,7 +202,7 @@ ${JSON.stringify(result.data)}`,
                 license: 'ai-generated' as const,
               }
             : {
-                alt: `Abstract illustration of stacked horizontal bands, the MartechMatics cover style for ${pillar.name}`,
+                alt: coverCaption(draft.title),
                 credit: 'MartechMatics',
                 license: 'owned' as const,
               }),

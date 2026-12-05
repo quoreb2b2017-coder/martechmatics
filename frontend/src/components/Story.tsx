@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { Photo } from './Photo'
 import Link from 'next/link'
 
 import type { Article } from '@/payload-types'
@@ -46,7 +46,7 @@ export function Story({
     <article className={`story story--${variant}${src ? ' story--has-media' : ''}`}>
       {src ? (
         <Link className="story__media" href={href} tabIndex={-1} aria-hidden>
-          <Image
+          <Photo
             src={src}
             alt=""
             width={dims.width}

@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { Photo } from './Photo'
 import Link from 'next/link'
 
 import { isSectionKey, SECTIONS } from '@/lib/constants'
@@ -129,7 +129,7 @@ export async function Header({ tagline }: { tagline?: string | null }) {
                               const src = mediaUrl(mediaOf(a.featuredImage), 'thumb')
                               return (
                                 <Link key={a.id} href={a.path || '/'} className="nav-menu__story">
-                                  {src ? <Image src={src} alt="" width={104} height={70} /> : null}
+                                  {src ? <Photo src={src} alt="" width={104} height={70} /> : null}
                                   <span>{a.title}</span>
                                 </Link>
                               )

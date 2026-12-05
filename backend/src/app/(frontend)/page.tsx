@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import { Photo } from '@/components/Photo'
 import Link from 'next/link'
 
 import { AdSlot } from '@/components/AdSlot'
@@ -194,7 +194,7 @@ export default async function HomePage() {
             <div className="tiles">
               {hubs.map((c) => (
                 <Link key={c.id} className="tile" href={c.path || `/topics/${c.slug}`}>
-                  <Image
+                  <Photo
                     src={mediaUrl(mediaOf(c.image), 'card')!}
                     alt=""
                     fill

@@ -36,11 +36,11 @@ export const StudioView = async (props: AdminViewServerProps) => {
             {claudeReady()
               ? `Article writing: on (${claudeModel()}).`
               : 'Article writing: off. Add ANTHROPIC_API_KEY to backend/.env and restart.'}{' '}
-            {imageReady()
-              ? 'AI cover images: on.'
-              : photoReady()
-                ? 'Cover images: Unsplash photos.'
-                : 'Cover images: house artwork. Add UNSPLASH_ACCESS_KEY or OPENAI_API_KEY for more.'}{' '}
+            {photoReady()
+              ? 'Cover images: a Pixabay link for each article. The photo stays on Pixabay.'
+              : imageReady()
+                ? 'AI cover images: on.'
+                : 'Cover images: house artwork.'}{' '}
             {process.env.STUDIO_AUTOPILOT === 'true' && process.env.PAYLOAD_JOBS_AUTORUN === 'true'
               ? 'Daily automation: on.'
               : 'Daily automation: off.'}{' '}

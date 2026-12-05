@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { Photo } from './Photo'
 import Link from 'next/link'
 
 import type {
@@ -50,7 +50,7 @@ function AuthorAvatar({ author, size = 40 }: { author: Author; size?: number }) 
   const src = mediaUrl(photo, 'thumb')
   if (src)
     return (
-      <Image
+      <Photo
         className="byline__avatar"
         src={src}
         alt=""
@@ -244,7 +244,7 @@ function FormatPanels({ article }: { article: Article }) {
 function ArticlePhoto({ image, src }: { image: Media; src: string }) {
   return (
     <figure className="figure">
-      <Image
+      <Photo
         src={src}
         alt={image.alt}
         width={1800}
@@ -331,7 +331,7 @@ export function ArticleView({ article, related, settings }: Props) {
           </div>
           {heroSrc && image ? (
             <figure className="article-hero">
-              <Image
+              <Photo
                 src={heroSrc}
                 alt={image.alt}
                 width={heroDims.width}
@@ -339,7 +339,7 @@ export function ArticleView({ article, related, settings }: Props) {
                 priority
                 sizes="(min-width: 64rem) 640px, 100vw"
               />
-              {image.caption ? (
+              {image.caption && image.caption !== 'Photo on Pixabay' ? (
                 <figcaption>
                   <span>{image.caption}</span>
                 </figcaption>

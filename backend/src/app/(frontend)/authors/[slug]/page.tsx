@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import { Photo } from '@/components/Photo'
 import { notFound } from 'next/navigation'
 
 import { Breadcrumbs, JsonLd, Pagination, pageNumber } from '@/components/Common'
@@ -82,7 +82,7 @@ export default async function AuthorPage({
           />
           <div className="opinion-head">
             {src ? (
-              <Image src={src} alt="" width={72} height={72} style={{ borderRadius: '50%' }} />
+              <Photo src={src} alt="" width={72} height={72} style={{ borderRadius: '50%' }} />
             ) : (
               <span
                 className="author-mark"

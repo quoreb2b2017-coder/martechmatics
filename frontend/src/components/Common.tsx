@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { Photo } from './Photo'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
@@ -80,7 +80,7 @@ export function PageHead({
   return (
     <div className={src ? 'page-head page-head--photo' : 'page-head'}>
       {src ? (
-        <Image className="page-head__img" src={src} alt="" fill priority sizes="100vw" />
+        <Photo className="page-head__img" src={src} alt="" fill priority sizes="100vw" />
       ) : null}
       <div className="container">
         {children}

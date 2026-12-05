@@ -19,7 +19,7 @@ import { getPayload, type Payload } from 'payload'
 
 import type { LayerKey } from '@/lib/constants'
 
-import { coverPng } from './covers'
+import { coverCaption, coverPng } from './covers'
 import { GLOSSARY } from './glossary'
 import { markdownToLexical, parseFrontMatter, type FrontMatter } from './markdown'
 import { PILLARS, SOFTWARE_CATEGORIES, TAGS } from './taxonomy'
@@ -189,11 +189,12 @@ async function main() {
     }
     const pillarSlug = str(data.category)
     const pillar = PILLARS.find((p) => p.slug === pillarSlug)
-    const cover = await coverPng(slug, (pillar?.layer ?? 'strategy') as LayerKey)
+    const title = str(data.title)
+    const cover = await coverPng(slug, (pillar?.layer ?? 'strategy') as LayerKey, title)
     const media = await payload.create({
       collection: 'media',
       data: {
-        alt: `Abstract illustration of stacked horizontal bands, the MartechMatics cover style for ${pillar?.name ?? 'marketing technology'}`,
+        alt: coverCaption(title),
         credit: 'MartechMatics',
         license: 'owned',
       },
@@ -205,7 +206,7 @@ async function main() {
     const created = await payload.create({
       collection: 'articles',
       data: {
-        title: str(data.title),
+        title,
         slug,
         standfirst: str(data.standfirst),
         format: str(data.format) as never,

@@ -32,12 +32,27 @@ export function mediaOf(value: Media | string | null | undefined): Media | null 
   return populated(value)
 }
 
+/** A Pixabay link is shown directly. The file is not copied onto this site. */
+export function externalMediaUrl(media: Media | null | undefined): string | null {
+  const url = (media as { externalUrl?: string | null } | null | undefined)?.externalUrl
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'https:' && parsed.hostname === 'cdn.pixabay.com') return url
+  } catch {
+    return null
+  }
+  return null
+}
+
 /** Picks the best stored size for a media document. */
 export function mediaUrl(
   media: Media | null | undefined,
   size?: 'thumb' | 'card' | 'hero' | 'og',
 ): string | null {
   if (!media) return null
+  const external = externalMediaUrl(media)
+  if (external) return external
   const sized = size ? media.sizes?.[size]?.url : null
   return absoluteMediaUrl(sized || media.url || null)
 }

@@ -461,6 +461,10 @@ export interface Article {
 export interface Media {
   id: string;
   /**
+   * When this is set, the site shows the Pixabay image directly and does not use the uploaded file.
+   */
+  externalUrl?: string | null;
+  /**
    * Describe what the image shows for readers who cannot see it. Leave out "image of".
    */
   alt: string;
@@ -2203,6 +2207,7 @@ export interface NewsletterIssuesSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  externalUrl?: T;
   alt?: T;
   caption?: T;
   credit?: T;

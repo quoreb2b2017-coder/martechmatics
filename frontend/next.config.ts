@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
         pathname: '/api/media/**',
       },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'cdn.pixabay.com' },
     ],
     formats: ['image/avif', 'image/webp'],
   },

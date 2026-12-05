@@ -49,6 +49,7 @@ if (mediaOrigin) {
     pathname: '/api/media/**',
   })
 }
+imageHosts.push({ protocol: 'https', hostname: 'cdn.pixabay.com' })
 if (s3Host) imageHosts.push({ protocol: 'https', hostname: s3Host })
 if (process.env.CLOUDINARY_CLOUD_NAME) {
   imageHosts.push({ protocol: 'https', hostname: 'res.cloudinary.com' })

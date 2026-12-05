@@ -1,7 +1,7 @@
 /**
  * Gives articles, topic hubs and listing pages a photo matched to their title.
- * Anything that already has an Unsplash photo is skipped, so it can be re-run
- * after the Unsplash hourly limit. Pass article slugs to redo their covers.
+ * Anything that already has a Pixabay photo is skipped, so it can be re-run
+ * after a rate limit. Pass article slugs to redo their covers.
  */
 import config from '@payload-config'
 import { getPayload } from 'payload'
@@ -13,8 +13,9 @@ import { refreshCover, savePhoto } from '@/server/studio/photos'
 
 const payload = await getPayload({ config })
 const redo = (process.env.PHOTO_SLUGS ?? '').split(',').filter(Boolean)
+const force = process.env.PHOTO_FORCE === '1'
 const hasPhoto = (m: unknown) =>
-  !!m && typeof m === 'object' && !!(m as Media).licenseNotes?.includes('unsplash:')
+  !force && !!m && typeof m === 'object' && !!(m as Media).licenseNotes?.includes('pixabay:')
 
 const jobs: { label: string; run: () => Promise<unknown> }[] = []
 
@@ -30,6 +31,20 @@ for (const a of articles.docs)
     jobs.push({ label: `article ${a.slug}`, run: () => refreshCover(payload, a.id) })
 
 for (const a of articles.docs) {
+  if (a.bodyImage && !hasPhoto(a.bodyImage)) {
+    const image = a.bodyImage
+    jobs.push({
+      label: `inside ${a.slug}`,
+      run: () =>
+        savePhoto(
+          payload,
+          { title: a.title, vertical: 'Inside the article', summary: a.standfirst ?? '' },
+          `${a.slug}-inside`,
+          typeof image === 'object' ? image : null,
+        ),
+    })
+    continue
+  }
   if (a.bodyImage) continue
   const toc = extractToc(a.body as LexicalDoc).filter((t) => t.level === 2)
   const heading = toc[Math.floor(toc.length / 2)]?.text
@@ -78,6 +93,18 @@ const pages = (await payload.find({ collection: 'pages', ...all })).docs
 const terms = (await payload.find({ collection: 'glossary-terms', ...all })).docs
 const software = (await payload.find({ collection: 'software-categories', ...all })).docs
 
+const replace = (
+  label: string,
+  image: unknown,
+  brief: { title: string; vertical: string; summary: string },
+  name: string,
+) => {
+  if (!image || typeof image !== 'object' || hasPhoto(image)) return
+  jobs.push({
+    label,
+    run: () => savePhoto(payload, brief, name, image as Media),
+  })
+}
 const addCategory = (c: (typeof categories)[number]) =>
   add(
     {
@@ -91,9 +118,26 @@ const addCategory = (c: (typeof categories)[number]) =>
       payload.update({ collection: 'categories', id: c.id, data: { image }, overrideAccess: true }),
   )
 // Hubs readers can already see come first; the empty ones go last.
+for (const c of categories)
+  replace(
+    `topic ${c.slug}`,
+    c.image,
+    {
+      title: c.name,
+      vertical: c.parent && typeof c.parent === 'object' ? c.parent.name : 'Topic hub',
+      summary: c.description,
+    },
+    `topic-${c.slug ?? c.id}`,
+  )
 const bare = categories.filter((c) => !c.image)
 bare.filter((c) => !c.parent || used.has(c.id)).forEach(addCategory)
-for (const c of software)
+for (const c of software) {
+  replace(
+    `software ${c.slug}`,
+    c.image,
+    { title: `${c.name} software`, vertical: 'Software category', summary: c.description },
+    `software-${c.slug ?? c.id}`,
+  )
   if (!c.image)
     add(
       {
@@ -111,7 +155,14 @@ for (const c of software)
           overrideAccess: true,
         }),
     )
-for (const t of terms)
+}
+for (const t of terms) {
+  replace(
+    `glossary ${t.slug}`,
+    t.image,
+    { title: t.term, vertical: 'Glossary', summary: t.shortDefinition },
+    `glossary-${t.slug ?? t.id}`,
+  )
   if (!t.image)
     add(
       {
@@ -130,7 +181,14 @@ for (const t of terms)
           context: { seed: true },
         }),
     )
-for (const p of pages)
+}
+for (const p of pages) {
+  replace(
+    `page ${p.slug}`,
+    p.image,
+    { title: p.title, vertical: 'About the publication', summary: p.summary ?? '' },
+    `page-${p.slug ?? p.id}`,
+  )
   if (!p.image)
     add(
       {
@@ -149,8 +207,9 @@ for (const p of pages)
           context: { seed: true },
         }),
     )
+}
 
-const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+const settings = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
 const listings = {
   news: ['Marketing technology news', SECTIONS.news.description],
   resources: ['Research and guides', 'How-to guides, frameworks, playbooks and explainers.'],
@@ -161,8 +220,10 @@ const listings = {
   authors: ['Authors and editorial team', 'The writers and editors of the publication.'],
   search: ['Search', 'Finding articles, guides and terms.'],
 } as const
-for (const [key, [title, summary]] of Object.entries(listings))
-  if (!settings.pageImages?.[key as keyof typeof listings])
+for (const [key, [title, summary]] of Object.entries(listings)) {
+  const current = settings.pageImages?.[key as keyof typeof listings]
+  replace(`page ${key}`, current, { title, vertical: 'Page header', summary }, `page-${key}`)
+  if (!current)
     jobs.push({
       label: `page ${key}`,
       run: async () => {
@@ -178,8 +239,32 @@ for (const [key, [title, summary]] of Object.entries(listings))
         })
       },
     })
+}
 
 bare.filter((c) => c.parent && !used.has(c.id)).forEach(addCategory)
+
+const authors = (await payload.find({ collection: 'authors', ...all })).docs
+for (const a of authors)
+  replace(
+    `author ${a.slug}`,
+    a.photo,
+    { title: a.name, vertical: 'Author', summary: a.jobTitle ?? a.shortBio ?? '' },
+    `author-${a.slug ?? a.id}`,
+  )
+const vendors = (await payload.find({ collection: 'vendors', ...all })).docs
+for (const v of vendors)
+  replace(
+    `vendor ${v.slug}`,
+    v.logo,
+    { title: v.name, vertical: 'Vendor', summary: '' },
+    `vendor-${v.slug ?? v.id}`,
+  )
+replace(
+  'social image',
+  settings.defaultSocialImage,
+  { title: 'MartechMatics', vertical: 'Publication', summary: settings.tagline ?? '' },
+  'social-default',
+)
 
 const wait = Number(process.env.PHOTO_WAIT_MINUTES) || 0
 let waits = 0
