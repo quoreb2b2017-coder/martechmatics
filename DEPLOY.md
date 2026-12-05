@@ -30,7 +30,7 @@ Network Access: allow `0.0.0.0/0`.
 | `UNSPLASH_ACCESS_KEY` | your key |
 | `STUDIO_AUTOPILOT` | `true` |
 | `STUDIO_AUTOPUBLISH` | `true` |
-| `STUDIO_CRON` | `0 22 * * 3,6` (Wednesday and Saturday, 10 pm) |
+| `STUDIO_CRON` | `30 23 * * 3,6` (Wednesday and Saturday, 11:30 pm IST) |
 | `STUDIO_DAILY_LIMIT` | `1` (articles per run) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | when email is ready |
 
@@ -44,9 +44,9 @@ When you add your own domain, update `NEXT_PUBLIC_SITE_URL` and `PAYLOAD_PUBLIC_
 
 ## Automatic articles
 
-At 10 pm IST every Wednesday and Saturday the server drafts the next topic in the queue. If the queue is empty it searches the web for a topic, writes it, checks it and publishes it. Anything that fails the check waits in Admin, Approvals.
+At 11:30 pm IST every Wednesday and Saturday the server drafts the next topic in the queue. If the queue is empty it searches the web for a topic, writes it, checks it and publishes it. Anything that fails the check waits in Admin, Approvals.
 
-- Change days or time with `STUDIO_CRON` (minute hour day month weekday). Every day at 10 pm: `0 22 * * *`.
+- Change days or time with `STUDIO_CRON` (minute hour day month weekday). Every day at 11:30 pm: `30 23 * * *`.
 - Stop publishing without review: `STUDIO_AUTOPUBLISH=false`. Stop everything: `STUDIO_AUTOPILOT=false`.
 - Run once by hand: Admin, Generate content, Run automation now.
 

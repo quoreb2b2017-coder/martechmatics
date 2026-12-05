@@ -203,10 +203,10 @@ export default buildConfig({
         slug: 'studio-autopilot',
         retries: 0,
         // Off unless STUDIO_AUTOPILOT=true, because every draft costs API credit.
-        // Default: Wednesday and Saturday at 10 pm, in the server time zone (TZ).
+        // Default: Wednesday and Saturday at 11:30 pm, in the server time zone (TZ).
         schedule:
           process.env.STUDIO_AUTOPILOT === 'true'
-            ? [{ cron: process.env.STUDIO_CRON || '0 22 * * 3,6', queue: 'default' }]
+            ? [{ cron: process.env.STUDIO_CRON || '30 23 * * 3,6', queue: 'default' }]
             : undefined,
         outputSchema: [
           { name: 'attempted', type: 'number' },
