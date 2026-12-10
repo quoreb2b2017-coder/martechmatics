@@ -1,15 +1,14 @@
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-
 import sharp from 'sharp'
 
 import type { LayerKey } from '@/lib/constants'
 import { coverPng } from '@/seed/covers'
 
+import { askClaude } from './claude'
+
 export const imageReady = () => !!process.env.OPENAI_API_KEY?.trim()
 const imageModel = () => process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-1'
 
-export const photoReady = () => true
+export const photoReady = () => !!process.env.UNSPLASH_ACCESS_KEY?.trim()
 
 export type Cover = {
   data: Buffer
@@ -17,167 +16,131 @@ export type Cover = {
   ext: string
   ai: boolean
   warning?: string
-  photo?: {
-    id: string
-    alt: string
-    caption: string
-    credit: string
-    creditUrl: string
-    notes: string
-    externalUrl?: string
-  }
+  photo?: { id: string; alt: string; credit: string; creditUrl: string; notes: string }
 }
+
+type UnsplashPhoto = {
+  id: string
+  alt_description: string | null
+  urls: { raw: string }
+  links: { html: string; download_location: string }
+  user: { name: string; links: { html: string } }
+}
+
+const UTM = 'utm_source=martechmatics&utm_medium=referral'
 
 /** What a picture is for. The photo is matched to this, not just to a keyword. */
 export type PhotoBrief = { title: string; vertical: string; summary: string }
 
-type PixabayLink = { id: string; url: string; page: string }
-
-const linkCache = new Map<string, PixabayLink[]>()
-
-async function searchPixabayLinks(query: string): Promise<PixabayLink[]> {
-  const key = query.toLowerCase()
-  const cached = linkCache.get(key)
-  if (cached) return cached
-  const endpoint = `https://pixabay.com/images/search/${encodeURIComponent(query)}/?orientation=horizontal`
-  const { stdout } = await promisify(execFile)(
-    'curl',
-    [
-      '-sS',
-      '-L',
-      '--max-time',
-      '25',
-      '-A',
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-      '-H',
-      'Accept: text/html',
-      '-w',
-      '\n%{http_code}',
-      endpoint,
-    ],
-    { maxBuffer: 8_000_000, windowsHide: true },
-  )
-  const marker = stdout.lastIndexOf('\n')
-  const status = Number(stdout.slice(marker + 1).trim())
-  const html = stdout.slice(0, marker)
-  if (status === 429) throw new Error('Pixabay rate limit reached, try again in a minute')
-  if (status !== 200) throw new Error(`Pixabay search error ${status}`)
-  const ranked: { link: PixabayLink; score: number }[] = []
-  const seen = new Set<string>()
-  for (const match of html.matchAll(
-    /https:\/\/cdn\.pixabay\.com\/photo\/[0-9/]+\/([a-z0-9-]+)_1280\.jpg/gi,
-  )) {
-    const slug = match[1]
-    const id = slug.match(/-(\d+)$/)?.[1]
-    const score = id ? photoScore(slug, query) : -1
-    if (!id || seen.has(id) || score < 1 || /icon|logo|symbol|button/i.test(slug)) continue
-    seen.add(id)
-    ranked.push({
-      score,
-      link: { id, url: match[0], page: `https://pixabay.com/photos/${slug}/` },
-    })
-  }
-  const links = ranked.sort((a, b) => b.score - a.score).map((item) => item.link)
-  linkCache.set(key, links)
-  return links
+const api = async <T>(path: string): Promise<T> => {
+  const res = await fetch(path.startsWith('http') ? path : `https://api.unsplash.com${path}`, {
+    headers: {
+      Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY!.trim()}`,
+      'Accept-Version': 'v1',
+    },
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (res.status === 403 || res.status === 429)
+    throw new Error('Unsplash hourly limit reached, try again in an hour')
+  if (!res.ok) throw new Error(`Unsplash error ${res.status}`)
+  return (await res.json()) as T
 }
 
-/** A Pixabay photo link for this headline. The image file stays on Pixabay. */
-export async function findPixabayLink(
-  brief: PhotoBrief,
-  isUsed: (id: string) => Promise<boolean>,
-): Promise<PixabayLink & { alt: string }> {
-  for (const query of plainQueries(brief)) {
-    const links = await searchPixabayLinks(query)
-    for (const link of links) {
-      if (await isUsed(link.id)) continue
-      return { ...link, alt: `Photo illustrating ${brief.title}`.slice(0, 180) }
-    }
-  }
-  throw new Error(`no Pixabay photo for "${brief.title}"`)
+async function imageBytes(raw: string, params: Record<string, string>): Promise<Buffer> {
+  const url = new URL(raw)
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) })
+  if (!res.ok) throw new Error(`Unsplash photo error ${res.status}`)
+  return Buffer.from(await res.arrayBuffer())
 }
 
-/** A photo slug that is about a different subject is never used as a cover. */
-const OFF_TOPIC =
-  /surgery|hospital|doctor|medical|nurse|patient|car|vehicle|automobile|taxi|food|fruit|rice|pizza|cake|animal|flower|mountain|beach|wedding|fashion|charm|dog|cat|bird|horse|forest|ocean|sport|football|baby|church|kitchen|garden|robot/
+/** Claude turns the title into scenes to search for, one per attempt. */
+async function photoQueries(b: PhotoBrief): Promise<string[]> {
+  const { data } = await askClaude<{ queries: string[] }>({
+    system:
+      'You are photo editor of a B2B marketing technology magazine. You search a stock photo library.',
+    prompt: `Title: ${b.title}\nSection: ${b.vertical}\nSummary: ${b.summary}
 
-function photoScore(slug: string, query: string): number {
-  const name = slug.replace(/-/g, ' ')
-  if (OFF_TOPIC.test(name)) return -1
-  let score = 0
-  for (const word of query.toLowerCase().split(/\s+/)) {
-    if (word.length > 2 && (name.includes(word) || (word === 'analytics' && name.includes('analysis'))))
-      score += 3
-  }
-  return score
+Give two search queries, best first, two to four plain words each. Each names a concrete, photographable scene or object that tells a reader what this particular piece is about. Avoid generic offices, handshakes, meetings and whiteboards unless the piece is about them. No brand names.`,
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: { queries: { type: 'array', items: { type: 'string' } } },
+      required: ['queries'],
+    },
+    effort: 'low',
+  })
+  return data.queries.slice(0, 2)
 }
 
-/** Photographic scenes a reader can connect to the piece. Order is specific first. */
-const SCENES: [RegExp, string][] = [
-  [/dmarc|unsubscribe|bulk sender|inbox|\bemail\b/, 'email laptop'],
-  [/google ads|linkedin|advertis|programmatic/, 'advertising laptop'],
-  [/generative ai|artificial intelligence/, 'artificial intelligence'],
-  [/governance|compliance/, 'cyber security'],
-  [/privacy|consent/, 'data privacy'],
-  [/buying committee/, 'business meeting'],
-  [/target account|account list|account selection|account-based|\babm\b/, 'business meeting'],
-  [/nurture|lifecycle/, 'email marketing'],
-  [/syndication/, 'content marketing'],
-  [/intent/, 'data analytics'],
-  [/attribution/, 'marketing analytics'],
-  [/\brouting\b/, 'customer service'],
-  [/qualification|mql|sql|lead scoring/, 'sales laptop'],
-  [/customer data|\bcdp\b/, 'server'],
-  [/customer experience/, 'customer service'],
-  [/enrichment/, 'database computer'],
-  [/crm|revenue operation|revops/, 'crm laptop'],
-  [/predictive|analytics|dashboard|measurement/, 'analytics laptop'],
-  [/automation|workflow/, 'computer office'],
-  [/stack|martech|software/, 'technology computer'],
-  [/glossary|definition|policy|terms/, 'notebook business'],
-  [/newsletter|author|about/, 'office team'],
-  [/news/, 'news'],
-]
-
-function plainQueries(b: PhotoBrief): string[] {
-  const title = `${b.title} ${b.vertical}`.toLowerCase()
-  const fromTitle = SCENES.find(([rule]) => rule.test(title))
-  if (fromTitle) return [fromTitle[1]]
-  const fromSummary = SCENES.find(([rule]) => rule.test(`${title} ${b.summary}`.toLowerCase()))
-  return [fromSummary ? fromSummary[1] : 'business laptop']
-}
-
-/** Stores the Pixabay link. A tiny local file exists only so the media record can be saved. */
+/** Searches by topic, then has Claude look at the candidates and choose. */
 export async function findPhoto(
   brief: PhotoBrief,
   isUsed: (id: string) => Promise<boolean>,
 ): Promise<Cover> {
-  const link = await findPixabayLink(brief, isUsed)
-  const data = await sharp({
-    create: { width: 16, height: 9, channels: 3, background: '#14172a' },
-  })
-    .png()
-    .toBuffer()
-  return {
-    data,
-    mimetype: 'image/png',
-    ext: 'png',
-    ai: false,
-    photo: {
-      id: link.id,
-      alt: link.alt,
-      caption: '',
-      credit: 'Pixabay',
-      creditUrl: link.page,
-      notes: `Pixabay Content License. pixabay:${link.id} ${link.page}`,
-      externalUrl: link.url,
-    },
+  const queries = await photoQueries(brief)
+  for (const [n, query] of queries.entries()) {
+    const params = new URLSearchParams({
+      query,
+      orientation: 'landscape',
+      content_filter: 'high',
+      per_page: '20',
+    })
+    const { results } = await api<{ results: UnsplashPhoto[] }>(`/search/photos?${params}`)
+    const free: UnsplashPhoto[] = []
+    for (const p of results) if (free.length < 10 && !(await isUsed(p.id))) free.push(p)
+    if (!free.length) continue
+    const thumbs = await Promise.all(
+      free.map(async (p) =>
+        (await imageBytes(p.urls.raw, { w: '360', q: '60', fm: 'jpg' })).toString('base64'),
+      ),
+    )
+    const { data: pick } = await askClaude<{ choice: number; alt: string }>({
+      system:
+        'You are photo editor of a B2B marketing technology magazine. Choose the cover that best fits the piece.',
+      prompt: `Title: ${brief.title}\nSection: ${brief.vertical}\nSummary: ${brief.summary}
+
+Judge relevance to this title first, then composition and a modern, professional look. Reject photos with prominent logos, brand names, readable unrelated text or a dated look. Reply with the photo number and alt text describing only what the chosen photo shows, under 120 characters.${n === queries.length - 1 ? ' You must choose one.' : ' Reply -1 if none is a good fit.'}`,
+      images: thumbs,
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: { choice: { type: 'integer' }, alt: { type: 'string' } },
+        required: ['choice', 'alt'],
+      },
+      effort: 'low',
+    })
+    const photo = free[pick.choice]
+    if (!photo) continue
+    const data = await sharp(
+      await imageBytes(photo.urls.raw, { w: '1800', h: '1125', fit: 'crop', q: '85', fm: 'jpg' }),
+    )
+      .webp({ quality: 86 })
+      .toBuffer()
+    // Unsplash requires this ping whenever a photo is used.
+    await api(photo.links.download_location).catch(() => undefined)
+    return {
+      data,
+      mimetype: 'image/webp',
+      ext: 'webp',
+      ai: false,
+      photo: {
+        id: photo.id,
+        alt: pick.alt.trim() || photo.alt_description?.trim() || `Photo illustrating ${query}`,
+        credit: `${photo.user.name} / Unsplash`,
+        creditUrl: `${photo.user.links.html}?${UTM}`,
+        notes: `Unsplash License. unsplash:${photo.id} ${photo.links.html}`,
+      },
+    }
   }
+  throw new Error(`no suitable Unsplash photo for "${queries.join('", "')}"`)
 }
 
 /**
- * Pixabay photo matched to the headline. Each article keeps a different
- * photo. If Pixabay has nothing usable, the topic illustration is the backup.
+ * Unsplash photo when UNSPLASH_ACCESS_KEY is set, else an AI cover when
+ * OPENAI_API_KEY is set, otherwise the house topic artwork. An image
+ * failure never loses the article: it falls back and reports why.
+ * (Claude writes text only, so images need a separate service.)
  */
 export async function makeCover(
   prompt: string,
@@ -197,7 +160,7 @@ export async function makeCover(
     try {
       return await findPhoto(brief, isUsed)
     } catch (error) {
-      return house(error instanceof Error ? error.message : 'Pixabay failed')
+      return house(error instanceof Error ? error.message : 'Unsplash failed')
     }
   }
   if (!imageReady()) return house()

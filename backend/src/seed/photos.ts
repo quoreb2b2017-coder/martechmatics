@@ -1,6 +1,6 @@
 /**
  * Gives articles, topic hubs and listing pages a photo matched to their title.
- * Anything that already has a Pixabay photo is skipped, so it can be re-run
+ * Anything that already has a stock photo is skipped, so it can be re-run
  * after a rate limit. Pass article slugs to redo their covers.
  */
 import config from '@payload-config'
@@ -15,7 +15,7 @@ const payload = await getPayload({ config })
 const redo = (process.env.PHOTO_SLUGS ?? '').split(',').filter(Boolean)
 const force = process.env.PHOTO_FORCE === '1'
 const hasPhoto = (m: unknown) =>
-  !force && !!m && typeof m === 'object' && !!(m as Media).licenseNotes?.includes('pixabay:')
+  !force && !!m && typeof m === 'object' && /(unsplash|pixabay):/.test((m as Media).licenseNotes ?? '')
 
 const jobs: { label: string; run: () => Promise<unknown> }[] = []
 
