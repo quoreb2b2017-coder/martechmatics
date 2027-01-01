@@ -10,7 +10,7 @@ import type { Article, Category, GlossaryTerm } from '@/payload-types'
 import { formatDay } from '@/lib/dates'
 import { populated, populatedMany } from '@/lib/docs'
 import { definedTermJsonLd } from '@/lib/jsonld'
-import { getGlossaryTermBySlug, listGlossaryParams } from '@/lib/queries'
+import { getCategoryCounts, getGlossaryTermBySlug, listGlossaryParams } from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 import type { LexicalDoc } from '@/lib/text'
 
@@ -39,7 +39,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function GlossaryTermPage({ params }: { params: Promise<Params> }) {
-  const term = await getGlossaryTermBySlug((await params).slug)
+  const [term, counts] = await Promise.all([
+    getGlossaryTermBySlug((await params).slug),
+    getCategoryCounts(),
+  ])
   if (!term) notFound()
   const category = populated(term.category as Category | string)
   const relatedTerms = populatedMany(term.relatedTerms as Array<GlossaryTerm | string>)
@@ -69,7 +72,8 @@ export default async function GlossaryTermPage({ params }: { params: Promise<Par
         />
         <div className="label-row">
           <span className="format-tag">Glossary</span>
-          <TopicLabel category={category} />
+          {/* A topic without published articles has no page, so it is not linked. */}
+          <TopicLabel category={category} link={!!category && (counts.get(category.id) ?? 0) > 0} />
         </div>
       </PageHead>
       <div className="container listing listing--with-aside">

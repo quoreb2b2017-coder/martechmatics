@@ -443,3 +443,21 @@ export async function findArticlePathBySlug(slug: string): Promise<string | null
   })
   return result.docs[0]?.path ?? null
 }
+
+/**
+ * Software categories that have a guide, comparison or product profile. Only
+ * these have a public page, so only these may be linked.
+ */
+export const getActiveSoftwareCategoryIds = cache(async (): Promise<Set<string>> => {
+  const [comparisons, products, guides] = await Promise.all([
+    getComparisons(undefined, 200),
+    getProducts(),
+    findArticles({ where: { softwareCategories: { exists: true } }, limit: 200 }),
+  ])
+  const idOf = (v: unknown) => String(v && typeof v === 'object' ? (v as { id: unknown }).id : v)
+  return new Set([
+    ...comparisons.map((c) => idOf(c.category)),
+    ...products.flatMap((p) => (p.categories ?? []).map(idOf)),
+    ...guides.docs.flatMap((g) => (g.softwareCategories ?? []).map(idOf)),
+  ])
+})

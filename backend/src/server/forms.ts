@@ -1,6 +1,5 @@
 import { headers } from 'next/headers'
 
-import { SITE } from '@/lib/constants'
 import {
   confirmExpiry,
   confirmationEmail,
@@ -15,6 +14,7 @@ import {
 import { getPayloadClient } from '@/lib/payload'
 import { PRIVACY_KINDS } from '@/lib/privacy'
 import { clientKey, rateLimit } from '@/lib/rateLimit'
+import { publicSiteUrl } from '@/lib/urls'
 
 export type FormState = {
   /** What the reader typed, returned on errors so the form can show it again. */
@@ -82,7 +82,7 @@ async function subscribeImpl(_prev: FormState, formData: FormData): Promise<Form
   const partnerOffers = settings.partnerOffersEnabled
     ? formData.get('partnerOffers') === 'on'
     : false
-  const newsletterText = `Send me ${editions.map((e) => `${e.name} (${e.frequency})`).join(' and ')} by email. I can unsubscribe at any time using the link in every issue. Privacy policy: ${SITE.url}/privacy-policy`
+  const newsletterText = `Send me ${editions.map((e) => `${e.name} (${e.frequency})`).join(' and ')} by email. I can unsubscribe at any time using the link in every issue. Privacy policy: ${publicSiteUrl()}/privacy-policy`
   const partnerOffersText = partnerOffers
     ? 'Also send me occasional messages about MartechMatics events and offers from partners. I can opt out at any time.'
     : ''
@@ -129,11 +129,11 @@ async function subscribeImpl(_prev: FormState, formData: FormData): Promise<Form
     await payload.create({ collection: 'subscribers', data: record, overrideAccess: true })
   }
 
-  const confirmUrl = `${SITE.url}/newsletter/confirm?token=${encodeURIComponent(token)}`
+  const confirmUrl = `${publicSiteUrl()}/newsletter/confirm?token=${encodeURIComponent(token)}`
   const message = confirmationEmail({
     confirmUrl,
     editions: editions.map((e) => `${e.name}, ${e.frequency.toLowerCase()}`),
-    siteUrl: SITE.url,
+    siteUrl: publicSiteUrl(),
   })
   if (!process.env.SMTP_HOST) {
     if (process.env.NODE_ENV === 'production') {

@@ -3710,3 +3710,262 @@ main:has(.newsletter) ~ .site-footer .footer-cta {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Polish: editorial details, calmer hero, loading and error states
+ * ------------------------------------------------------------------------ */
+
+/* The header stays readable over content without a hard slab of white. */
+@supports (backdrop-filter: blur(1px)) {
+  .site-header {
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter: saturate(1.6) blur(14px);
+  }
+}
+
+/* Section titles carry a short bar in the four layer colors, like a masthead rule. */
+.section-head h2 {
+  position: relative;
+  padding-top: 0.85rem;
+}
+
+.section-head h2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.75rem;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--layer-data) 0 25%,
+    var(--layer-orchestration) 25% 50%,
+    var(--layer-activation) 50% 75%,
+    var(--layer-intelligence) 75%
+  );
+}
+
+.band--ink .section-head h2::before {
+  background: linear-gradient(90deg, #7fe3e7 0 25%, #c3caff 25% 50%, #ffb0cb 50% 75%, #ffd08a 75%);
+}
+
+/* Hero: let the photo breathe. The headline stops at four lines, the summary at three. */
+.story--cover::before {
+  background: linear-gradient(
+    to top,
+    rgb(12 14 30 / 94%),
+    rgb(12 14 30 / 70%) 40%,
+    rgb(12 14 30 / 12%) 78%,
+    rgb(12 14 30 / 0%)
+  );
+}
+
+.story--cover .story__title a,
+.story--cover .story__standfirst {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+.story--cover .story__title a {
+  -webkit-line-clamp: 3;
+}
+
+.mosaic .story--cover:first-of-type .story__title a {
+  -webkit-line-clamp: 4;
+}
+
+.story--cover .story__standfirst {
+  -webkit-line-clamp: 3;
+}
+
+.mosaic .story--cover:first-of-type .story__title {
+  max-width: 36rem;
+  font-size: clamp(1.625rem, 1rem + 1.9vw, 2.5rem);
+}
+
+.story--cover .story__body {
+  text-shadow: 0 1px 12px rgb(0 0 0 / 25%);
+}
+
+.story--cover:hover .story__media img {
+  transform: scale(1.03);
+}
+
+@media (max-width: 40rem) {
+  .mosaic .story--cover:first-of-type {
+    min-height: 26rem;
+  }
+  .mosaic .story--cover:first-of-type .story__title {
+    font-size: 1.625rem;
+  }
+  .story--cover .story__standfirst {
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+  }
+}
+
+/* Card labels stay on one line; a long topic name shortens instead of wrapping. */
+.story--card .label-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.story--card .label-row .topic-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story--card .label-row .format-tag {
+  flex: none;
+}
+
+/* Cards feel like one object: the border warms on hover, the title follows. */
+.story--card:hover {
+  border-color: var(--rule-strong);
+}
+
+.story--card:focus-within {
+  border-color: var(--brand);
+}
+
+/* Topic tiles: three across when that fills the rows evenly. */
+@media (min-width: 60rem) {
+  .tiles--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tiles--3 .tile {
+    min-height: 13.5rem;
+  }
+}
+
+.tile {
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+
+.tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Route changes feel quicker with a shorter, smaller ease-in. */
+.route-enter {
+  animation-duration: 0.26s;
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Loading skeleton */
+.page-skeleton {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: 2.5rem 4rem;
+}
+
+.page-skeleton__head {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 48rem;
+}
+
+.page-skeleton__grid {
+  display: grid;
+  gap: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+  .page-skeleton__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .page-skeleton__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.page-skeleton__card {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--rule) 0%,
+    color-mix(in srgb, var(--rule) 45%, var(--surface)) 50%,
+    var(--rule) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shine 1.3s ease-in-out infinite;
+}
+
+.skeleton--line {
+  height: 0.9rem;
+}
+
+.skeleton--title {
+  height: 2.4rem;
+  border-radius: var(--radius);
+}
+
+.skeleton--media {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes skeleton-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Error page */
+.error-kicker {
+  color: var(--signal);
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.error-ref {
+  color: var(--ink-3) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.8125rem !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

@@ -8,7 +8,13 @@ import { Story } from '@/components/Story'
 import type { Category, SoftwareCategory } from '@/payload-types'
 import { LAYERS, SECTIONS, isSectionKey, type LayerKey } from '@/lib/constants'
 import { populated, populatedMany } from '@/lib/docs'
-import { findArticles, getCategories, getCategoryCounts, getGlossaryTerms } from '@/lib/queries'
+import {
+  findArticles,
+  getActiveSoftwareCategoryIds,
+  getCategories,
+  getCategoryCounts,
+  getGlossaryTerms,
+} from '@/lib/queries'
 import { buildMetadata } from '@/lib/seo'
 
 type Params = { slug: string }
@@ -65,13 +71,14 @@ export default async function TopicHub({
   const field = parent ? 'subcategory' : 'primaryCategory'
   const where = { [field]: { equals: category.id } }
 
-  const [latest, guides, analysis, glossary] = await Promise.all([
+  const [latest, guides, analysis, glossary, activeSoftware] = await Promise.all([
     findArticles({ where, page, limit: 12 }),
     page === 1
       ? findArticles({ where, families: ['resource', 'research', 'software'], limit: 4 })
       : null,
     page === 1 ? findArticles({ where, families: ['analysis', 'opinion'], limit: 3 }) : null,
     page === 1 ? getGlossaryTerms() : null,
+    page === 1 ? getActiveSoftwareCategoryIds() : null,
   ])
   if (latest.docs.length === 0) notFound()
 
@@ -89,7 +96,7 @@ export default async function TopicHub({
     (parent
       ? (parent.softwareCategories as Array<SoftwareCategory | string>)
       : category.softwareCategories) as Array<SoftwareCategory | string>,
-  )
+  ).filter((s) => activeSoftware?.has(String(s.id)))
   const section = (parent ?? category).section
   const crumbs = [
     ...(section && isSectionKey(section)
@@ -200,7 +207,7 @@ export default async function TopicHub({
               title="Guides and explainers"
               link={{ href: '/resources', label: 'Resource center' }}
             />
-            <div className="grid grid--4">
+            <div className={`grid ${guideItems.length > 2 ? 'grid--4' : 'grid--2'}`}>
               {guideItems.map((a) => (
                 <Story key={a.id} article={a} variant="card" />
               ))}
@@ -212,7 +219,7 @@ export default async function TopicHub({
       {analysisItems.length ? (
         <section className="container band" aria-labelledby="hub-analysis">
           <SectionHead id="hub-analysis" title="Analysis and commentary" />
-          <div className="grid grid--3">
+          <div className={`grid ${analysisItems.length > 2 ? 'grid--3' : 'grid--2'}`}>
             {analysisItems.map((a) => (
               <Story key={a.id} article={a} variant="card" />
             ))}

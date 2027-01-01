@@ -126,6 +126,8 @@ export async function findArticles(options: {
     page: options.page ?? 1,
     sort: options.sort ?? '-publishedAt',
     depth: 2,
+    // Lists show teasers. The body is most of each article's size.
+    'select[body]': 'false',
   })
 }
 
@@ -184,6 +186,8 @@ export const getCategoryCounts = cache(async (): Promise<Map<number | string, nu
     limit: 5000,
     pagination: 'false',
     depth: 0,
+    'select[primaryCategory]': 'true',
+    'select[subcategory]': 'true',
   })
   const counts = new Map<number | string, number>()
   const bump = (id: unknown) => {
@@ -372,7 +376,11 @@ export async function getNewsletterIssueBySlug(slug: string): Promise<Newsletter
 }
 
 export async function listGlossaryParams(): Promise<Array<{ slug: string }>> {
-  const result = await apiFind<GlossaryTerm>('glossary-terms', { limit: 500, depth: 0 })
+  const result = await apiFind<GlossaryTerm>('glossary-terms', {
+    limit: 500,
+    depth: 0,
+    'select[slug]': 'true',
+  })
   return result.docs.filter((d) => d.slug).map((d) => ({ slug: d.slug }))
 }
 
@@ -382,6 +390,8 @@ export async function listArticleParams(): Promise<Array<{ section: string; slug
     limit: 200,
     sort: '-publishedAt',
     depth: 0,
+    'select[slug]': 'true',
+    'select[section]': 'true',
   })
   return result.docs
     .filter((d) => d.slug && d.section)
@@ -393,6 +403,25 @@ export async function findArticlePathBySlug(slug: string): Promise<string | null
     where: whereParam({ slug: { equals: slug } }),
     limit: 1,
     depth: 0,
+    'select[path]': 'true',
   })
   return result.docs[0]?.path ?? null
 }
+
+/**
+ * Software categories that have a guide, comparison or product profile. Only
+ * these have a public page, so only these may be linked.
+ */
+export const getActiveSoftwareCategoryIds = cache(async (): Promise<Set<string>> => {
+  const [comparisons, products, guides] = await Promise.all([
+    getComparisons(undefined, 200),
+    getProducts(),
+    findArticles({ where: { softwareCategories: { exists: true } }, limit: 200 }),
+  ])
+  const idOf = (v: unknown) => String(v && typeof v === 'object' ? (v as { id: unknown }).id : v)
+  return new Set([
+    ...comparisons.map((c) => idOf(c.category)),
+    ...products.flatMap((p) => (p.categories ?? []).map(idOf)),
+    ...guides.docs.flatMap((g) => (g.softwareCategories ?? []).map(idOf)),
+  ])
+})

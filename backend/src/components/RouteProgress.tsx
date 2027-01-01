@@ -12,10 +12,13 @@ export function RouteProgress() {
   const search = useSearchParams()
   const [pending, setPending] = useState(false)
   const locationKey = `${pathname}?${search.toString()}`
+  const [committed, setCommitted] = useState(locationKey)
 
-  useEffect(() => {
+  // The new URL is committed: clear the bar while rendering, not in an effect.
+  if (committed !== locationKey) {
+    setCommitted(locationKey)
     setPending(false)
-  }, [locationKey])
+  }
 
   useEffect(() => {
     const begin = (url: URL) => {

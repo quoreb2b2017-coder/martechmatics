@@ -61,6 +61,14 @@ export function pathForDoc(
   return builder ? builder(doc.slug) : `/${doc.slug}`
 }
 
+/**
+ * Where readers go. In production the public site has its own host
+ * (FRONTEND_URL), so links sent by email must not point at the API host.
+ */
+export function publicSiteUrl(): string {
+  return (process.env.FRONTEND_URL || SITE.url).replace(/\/$/, '')
+}
+
 export function absoluteUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path
   return `${SITE.url}${path.startsWith('/') ? path : `/${path}`}`

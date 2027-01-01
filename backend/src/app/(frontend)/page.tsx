@@ -191,14 +191,14 @@ export default async function HomePage() {
               description="Every area of B2B marketing technology we cover, each with its own guides and analysis."
               link={{ href: '/topics', label: 'All topics' }}
             />
-            <div className="tiles">
+            <div className={`tiles${hubs.length % 4 && hubs.length % 3 === 0 ? ' tiles--3' : ''}`}>
               {hubs.map((c) => (
                 <Link key={c.id} className="tile" href={c.path || `/topics/${c.slug}`}>
                   <Photo
                     src={mediaUrl(mediaOf(c.image), 'card')!}
                     alt=""
                     fill
-                    sizes="(min-width: 64rem) 300px, 50vw"
+                    sizes="(min-width: 64rem) 420px, 50vw"
                   />
                   <strong>{c.name}</strong>
                   <span>

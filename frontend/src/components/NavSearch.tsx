@@ -10,11 +10,14 @@ import { SearchBar } from './SearchBar'
 export function NavSearch() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [shownFor, setShownFor] = useState(pathname)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // Close on navigation. Adjusting state while rendering avoids an extra pass.
+  if (shownFor !== pathname) {
+    setShownFor(pathname)
     setOpen(false)
-  }, [pathname])
+  }
 
   useEffect(() => {
     if (!open) return

@@ -47,7 +47,10 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'cdn.pixabay.com' },
     ],
-    formats: ['image/avif', 'image/webp'],
+    // WebP encodes several times faster than AVIF, so a new image appears sooner.
+    formats: ['image/webp'],
+    // Media files get a new name when replaced, so optimized copies can live long.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   async headers() {
     return [{ source: '/:path*', headers: [...securityHeaders, { key: 'Content-Security-Policy', value: csp }] }]
